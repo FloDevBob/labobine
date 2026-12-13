@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La Bobine — envoyer une photo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Caveat:wght@600;700&family=DM+Serif+Display:ital@0;1&family=Permanent+Marker&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E1F24}a:hover{color:#000}
+.paper{background-color:#E7EBF1;background-image:linear-gradient(#CDD4DF 1px,transparent 1px),linear-gradient(90deg,#CDD4DF 1px,transparent 1px);background-size:20px 20px}
+.ticket{-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%}
+input{outline:none}
+input::placeholder{color:#646C7A}
+</style>
+</helmet>
+<div class="paper" style="width: 390px; height: 844px; box-sizing: border-box; padding: 22px 22px 28px; display: flex; flex-direction: column; gap: 14px; font-family: 'Bricolage Grotesque', system-ui, sans-serif; color: #1E1F24; overflow: hidden">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <span style="display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-size: 20px; letter-spacing: -0.02em"><svg width="38" height="32" viewBox="0 0 48 40" fill="none" stroke="#1E1F24" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h33a4 6.5 0 0 1 0 13H7a4 6.5 0 0 1 0-13z" fill="#D4F24A"/><path d="M10 13h27v19l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5V13z" fill="#fff"/><path d="M15 20h17M15 25h11" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="40" cy="10.5" rx="4" ry="6.5" fill="#D4F24A"/><ellipse cx="40" cy="10.5" rx="2.6" ry="4.3" stroke="#FF5B3A" stroke-width="1.3"/><ellipse cx="40" cy="10.5" rx="1.1" ry="1.9" fill="#1E1F24"/></svg>La Bobine</span>
+    <span style="position: relative; font-family: 'Special Elite', monospace; font-size: 13px; background: #fff; padding: 7px 10px; box-shadow: 0 4px 10px -6px rgba(30,40,60,.5)">
+      <span aria-hidden="true" style="position: absolute; top: -7px; left: 14px; width: 34px; height: 12px; background: rgba(212,242,74,.92); transform: rotate(-6deg)"></span>
+      Capitaine Raclette
+    </span>
+  </div>
+
+  <nav aria-label="Type d'envoi" style="display: flex; gap: 6px; padding: 5px; background: rgba(30,31,36,.08); border-radius: 999px">
+    <a href="Web_Texte.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 999px; color: #1E1F24; text-decoration: none; font-weight: 700; font-size: 15px">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 16l2.5-.6L15 7l-2-2-8.4 8.5z"/></svg>Écrire</a>
+    <a href="Web_Photo.dc.html" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 999px; background: #A38BFF; color: #1E1F24; text-decoration: none; font-weight: 800; font-size: 15px; box-shadow: inset 0 0 0 2px #1E1F24">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3l1.5-2h5L14 7h3v9H3z"/><circle cx="10" cy="11.5" r="2.8"/></svg>Photo</a>
+  </nav>
+
+  <div style="position: relative; align-self: center">
+    <span aria-hidden="true" style="position: absolute; top: -8px; right: -10px; width: 64px; height: 18px; background: rgba(212,242,74,.92); transform: rotate(28deg); z-index: 3"></span>
+    <span aria-hidden="true" style="position: absolute; top: -6px; left: -12px; width: 60px; height: 18px; background: rgba(255,138,212,.9); transform: rotate(-30deg); z-index: 3"></span>
+    <div class="ticket" style="width: 310px; min-height: 410px; background: #fff; padding: 26px 20px 24px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; box-shadow: 0 10px 24px -14px rgba(30,40,60,.6)">
+      <div style="{{frameStyle}}">
+        <sc-if value="{{isPolaroid}}" hint-placeholder-val="{{true}}">
+          <span aria-hidden="true" style="position: absolute; top: -10px; left: 50%; margin-left: -34px; width: 68px; height: 20px; background: rgba(0,0,0,.85); transform: rotate(2deg); z-index: 2"></span>
+        </sc-if>
+        <div style="{{imgBox}}">
+          <div style="{{fxWrap}}">
+            <div style="{{imgFilter}}">
+              <div data-picture-slot style="width: 100%; aspect-ratio: 1 / 1; background: #C9D0DB; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #3F4654">Ta photo</div>
+            </div>
+            <sc-if value="{{isPoints}}" hint-placeholder-val="{{false}}">
+              <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(circle, #000 0, #fff 74%) 0 0 / 7px 7px; mix-blend-mode: screen; pointer-events: none"></div>
+            </sc-if>
+          </div>
+          <sc-if value="{{isComic}}" hint-placeholder-val="{{false}}">
+            <div aria-hidden="true" style="position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.6) 30%, transparent 32%); background-size: 5px 5px; pointer-events: none"></div>
+            <span style="position: absolute; top: 8px; left: 8px; padding: 3px 8px; background: #fff; border: 2.5px solid #000; font-family: 'Bangers', cursive; font-size: 15px; letter-spacing: .04em; color: #000; transform: rotate(-2deg)">PENDANT CE TEMPS…</span>
+          </sc-if>
+        </div>
+      </div>
+      <sc-if value="{{isPolaroid}}" hint-placeholder-val="{{true}}">
+        <svg width="64" height="56" viewBox="0 0 60 50" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: relative; z-index: 3; margin-top: -40px; transform: translateX(-34px)"><path d="M14 46C10 30 16 16 30 6M19 8l11-3-1 11" stroke="#fff" stroke-width="7"/><path d="M14 46C10 30 16 16 30 6M19 8l11-3-1 11" stroke="#1E1F24" stroke-width="3"/></svg>
+      </sc-if>
+      <label for="legende" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Légende (optionnelle)</label>
+      <input id="legende" type="text" maxlength="50" value="{{caption}}" onChange="{{onCaption}}" placeholder="ta légende ici (optionnel)" style="{{captionStyle}}">
+      <div style="align-self: stretch; display: flex; justify-content: space-between; margin-top: auto; padding-top: 12px; font-family: 'Special Elite', monospace; font-size: 11px; color: #5B6270; border-top: 1px dashed #B5BDC9">
+        <span>— Capitaine Raclette</span><span>22:43</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <button style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border: 2px solid #1E1F24; border-radius: 14px; background: #fff; box-shadow: 0 3px 0 #2FBF8C; font: 700 15px 'Bricolage Grotesque', sans-serif; color: #1E1F24; cursor: pointer">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3l1.5-2h5L14 7h3v9H3z"/><circle cx="10" cy="11.5" r="2.8"/></svg>Prendre</button>
+    <button style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border: 2px solid #1E1F24; border-radius: 14px; background: #fff; box-shadow: 0 3px 0 #2FBF8C; font: 700 15px 'Bricolage Grotesque', sans-serif; color: #1E1F24; cursor: pointer">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M3 13l4-4 3 3 2-2 5 5"/></svg>Pellicule</button>
+  </div>
+
+  <div role="radiogroup" aria-label="Mise en page de la photo" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px">
+    <sc-for list="{{layouts}}" as="l" hint-placeholder-count="4">
+      <button role="radio" aria-checked="{{l.selected}}" onClick="{{l.pick}}" style="{{l.chipStyle}}">
+        <svg width="38" height="32" viewBox="0 0 26 22" fill="{{l.fill}}" stroke="{{l.stroke}}" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="{{l.icon}}"/></svg>
+        <span style="font-size: 12px; font-weight: 700">{{l.label}}</span></button>
+    </sc-for>
+  </div>
+
+  <a href="Web_Envoye.dc.html" style="margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; border-radius: 999px; background: #FF5B3A; color: #1E1F24; text-decoration: none; font-weight: 800; font-size: 19px; border: 2.5px solid #1E1F24; box-shadow: 0 5px 0 #1E1F24">
+    <svg width="30" height="33" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true" style="transform: rotate(-8deg); margin: -6px 0"><path d="M5 2h14v16l-1.75 2.2l-1.75-2.2l-1.75 2.2l-1.75-2.2l-1.75 2.2l-1.75-2.2l-1.75 2.2l-1.75-2.2z" fill="#fff"/><path d="M8.5 7h7M8.5 11h4.5" stroke-linecap="round"/></svg>
+    Hop, dans la bobine !
+  </a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { layout: 'polaroid', caption: 'la bûche avant le massacre' }; }
+  renderVals() {
+    const L = this.state.layout;
+    const defs = [
+      { id: 'polaroid', label: 'Polaroid', icon: 'M7 2h12v16H7zM9 4h8v9H9zM10 1h6' },
+      { id: 'full', label: 'Pleine', icon: 'M2 4a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zM5 21h10' },
+      { id: 'comic', label: 'BD', icon: 'M2 2h22v18H2zM4 4h9v4H4zM15 12h7v5h-5l-2 2z' },
+      { id: 'points', label: 'Points', icon: 'M2.12 3a0.88 0.88 0 1 0 1.75 0a0.88 0.88 0 1 0 -1.75 0M6.02 3a0.98 0.98 0 1 0 1.95 0a0.98 0.98 0 1 0 -1.95 0M9.92 3a1.08 1.08 0 1 0 2.15 0a1.08 1.08 0 1 0 -2.15 0M13.92 3a1.08 1.08 0 1 0 2.15 0a1.08 1.08 0 1 0 -2.15 0M18.02 3a0.98 0.98 0 1 0 1.95 0a0.98 0.98 0 1 0 -1.95 0M22.12 3a0.88 0.88 0 1 0 1.75 0a0.88 0.88 0 1 0 -1.75 0M3.91 7a1.09 1.09 0 1 0 2.19 0a1.09 1.09 0 1 0 -2.19 0M7.67 7a1.33 1.33 0 1 0 2.66 0a1.33 1.33 0 1 0 -2.66 0M11.44 7a1.56 1.56 0 1 0 3.13 0a1.56 1.56 0 1 0 -3.13 0M15.67 7a1.33 1.33 0 1 0 2.66 0a1.33 1.33 0 1 0 -2.66 0M19.91 7a1.09 1.09 0 1 0 2.19 0a1.09 1.09 0 1 0 -2.19 0M24.14 7a0.86 0.86 0 1 0 1.72 0a0.86 0.86 0 1 0 -1.72 0M1.92 11a1.08 1.08 0 1 0 2.15 0a1.08 1.08 0 1 0 -2.15 0M5.55 11a1.45 1.45 0 1 0 2.89 0a1.45 1.45 0 1 0 -2.89 0M9.18 11a1.82 1.82 0 1 0 3.63 0a1.82 1.82 0 1 0 -3.63 0M13.18 11a1.82 1.82 0 1 0 3.63 0a1.82 1.82 0 1 0 -3.63 0M17.55 11a1.45 1.45 0 1 0 2.89 0a1.45 1.45 0 1 0 -2.89 0M21.92 11a1.08 1.08 0 1 0 2.15 0a1.08 1.08 0 1 0 -2.15 0M3.91 15a1.09 1.09 0 1 0 2.19 0a1.09 1.09 0 1 0 -2.19 0M7.67 15a1.33 1.33 0 1 0 2.66 0a1.33 1.33 0 1 0 -2.66 0M11.44 15a1.56 1.56 0 1 0 3.13 0a1.56 1.56 0 1 0 -3.13 0M15.67 15a1.33 1.33 0 1 0 2.66 0a1.33 1.33 0 1 0 -2.66 0M19.91 15a1.09 1.09 0 1 0 2.19 0a1.09 1.09 0 1 0 -2.19 0M24.14 15a0.86 0.86 0 1 0 1.72 0a0.86 0.86 0 1 0 -1.72 0M2.12 19a0.88 0.88 0 1 0 1.75 0a0.88 0.88 0 1 0 -1.75 0M6.02 19a0.98 0.98 0 1 0 1.95 0a0.98 0.98 0 1 0 -1.95 0M9.92 19a1.08 1.08 0 1 0 2.15 0a1.08 1.08 0 1 0 -2.15 0M13.92 19a1.08 1.08 0 1 0 2.15 0a1.08 1.08 0 1 0 -2.15 0M18.02 19a0.98 0.98 0 1 0 1.95 0a0.98 0.98 0 1 0 -1.95 0M22.12 19a0.88 0.88 0 1 0 1.75 0a0.88 0.88 0 1 0 -1.75 0', fill: '#1E1F24', stroke: 'none' }
+    ];
+    const layouts = defs.map(d => {
+      const sel = d.id === L;
+      return { fill: 'none', stroke: '#1E1F24', ...d, selected: sel, pick: () => this.setState({ layout: d.id }),
+        chipStyle: 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 66px; border-radius: 12px; cursor: pointer; color: #1E1F24; '
+          + (sel ? 'background: #D4F24A; border: 2px solid #1E1F24; box-shadow: 0 3px 0 #1E1F24;' : 'background: rgba(255,255,255,.6); border: 2px solid rgba(30,31,36,.14);') };
+    });
+    const frames = {
+      polaroid: 'position: relative; width: 224px; padding: 8px 8px 20px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.28); transform: rotate(-2deg)',
+      full: 'position: relative; width: 270px',
+      comic: 'position: relative; width: 262px; border: 3px solid #000; transform: rotate(-.6deg)',
+      points: 'position: relative; width: 262px'
+    };
+    const boxes = {
+      polaroid: 'position: relative; overflow: hidden',
+      full: 'position: relative; overflow: hidden; border-radius: 18px',
+      comic: 'position: relative; overflow: hidden',
+      points: 'position: relative; overflow: hidden; border-radius: 6px'
+    };
+    const filters = {
+      polaroid: 'filter: grayscale(1) contrast(1.15)',
+      full: 'filter: grayscale(1) contrast(1.15)',
+      comic: 'filter: grayscale(1) contrast(2.6) brightness(1.12)',
+      points: 'filter: grayscale(1) blur(1.5px)'
+    };
+    const captions = {
+      polaroid: "font-family: 'Permanent Marker', cursive; font-size: 19px; text-align: center; margin-top: -6px",
+      full: "font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 19px; text-align: left; margin-top: 10px",
+      comic: "font-family: 'Bangers', cursive; font-size: 22px; letter-spacing: .04em; text-transform: uppercase; text-align: center; margin-top: 10px; border: 2.5px solid #000; padding: 4px 8px",
+      points: "font-family: 'DM Serif Display', serif; font-style: italic; font-size: 21px; text-align: center; margin-top: 10px"
+    };
+    return {
+      layouts,
+      isPolaroid: L === 'polaroid', isComic: L === 'comic', isPoints: L === 'points',
+      frameStyle: frames[L], imgBox: boxes[L], imgFilter: filters[L],
+      fxWrap: L === 'points' ? 'position: relative; filter: contrast(22); background: #fff; isolation: isolate' : 'position: relative',
+      captionStyle: 'width: 100%; box-sizing: border-box; border: 0; background: transparent; padding: 2px 0; color: #1E1F24; ' + captions[L],
+      caption: this.state.caption,
+      onCaption: (e) => this.setState({ caption: e.target.value })
+    };
+  }
+}
+</script>
+</body>
+</html>

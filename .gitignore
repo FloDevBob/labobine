@@ -1,0 +1,14 @@
+.DS_Store
+*.xcodeproj/
+**/Config/Local.xcconfig
+build/
+DerivedData/
+.build/
+.swiftpm/
+node_modules/
+web/dist/
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/

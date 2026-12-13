@@ -1,0 +1,5 @@
+// Copiez ce fichier en Config/Local.xcconfig (non versionné).
+// Par défaut, PocketPrint est signé localement, sans compte Apple : rien à remplir ici.
+// PP_SIGN_STYLE = Automatic
+// PP_SIGN_IDENTITY = Apple Development
+// PP_TEAM = XXXXXXXXXX

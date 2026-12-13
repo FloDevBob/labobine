@@ -1,0 +1,9 @@
+// Réglages communs à toutes les configurations.
+
+// Signature locale (« Sign to Run Locally ») : aucun compte Apple n'est nécessaire.
+PP_SIGN_STYLE = Manual
+PP_SIGN_IDENTITY = -
+PP_TEAM =
+
+// Réglages propres à votre Mac (non versionnés), qui remplacent ceux ci-dessus.
+#include? "Local.xcconfig"

@@ -1,0 +1,26 @@
+{
+  "name": "la-bobine-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Site des invités de La Bobine : choisir son nom, envoyer un mot ou une photo.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource/bangers": "^5.3.1",
+    "@fontsource/caveat": "^5.3.1",
+    "@fontsource/dm-serif-display": "^5.3.1",
+    "@fontsource/permanent-marker": "^5.3.1",
+    "@fontsource/special-elite": "^5.3.1",
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}

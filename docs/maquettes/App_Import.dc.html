@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La Bobine — coller une liste</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0B7350}a:hover{color:#9E2C13}
+textarea{resize:none;outline:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F2F2F7; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; color: #000; display: flex; flex-direction: column; overflow: hidden">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 4px">
+    <a href="App_Nouvelle.dc.html" aria-label="Annuler" style="width: 44px; height: 44px; border-radius: 50%; border: 0.5px solid rgba(0,0,0,.08); background: rgba(255,255,255,.8); box-shadow: 0 2px 10px rgba(0,0,0,.08); display: flex; align-items: center; justify-content: center">
+      <svg width="16" height="16" viewBox="0 0 16 16" stroke="#1C1C1E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></a>
+    <span style="font-size: 17px; font-weight: 600">Coller une liste</span>
+    <span style="width: 44px"></span>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 14px; padding: 10px 16px 0">
+    <div role="tablist" aria-label="Liste à compléter" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 3px; border-radius: 999px; background: rgba(118,118,128,.12)">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+        <button role="tab" aria-selected="{{t.selected}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+      </sc-for>
+    </div>
+
+    <div style="background: #fff; border-radius: 22px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+      <label for="liste" style="font-size: 13px; color: #6C6C70">Colle ici un CSV, une colonne de tableur ou une liste séparée par des virgules</label>
+      <textarea id="liste" rows="5" value="{{raw}}" onChange="{{onRaw}}" style="border: 0; padding: 0; background: transparent; font: 15px/1.4 ui-monospace, 'SF Mono', monospace; color: #000"></textarea>
+      <div style="display: flex; gap: 8px">
+        <button onClick="{{paste}}" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 0; border-radius: 999px; background: #F2F2F7; font: 600 15px -apple-system, system-ui, sans-serif; color: #000; cursor: pointer">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="10" height="3" rx="1"/><path d="M7 4.5H4v13h12v-13h-3"/></svg>Coller</button>
+        <button style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 0; border-radius: 999px; background: #F2F2F7; font: 600 15px -apple-system, system-ui, sans-serif; color: #000; cursor: pointer">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h7l4 4v12H5z"/><path d="M12 2v4h4"/></svg>Fichier CSV</button>
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px; font-size: 13px; color: #3A3A3C">
+      <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#2FBF8C"/><path d="M6 10.5l2.6 2.5L14 7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>{{detected}}</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; padding: 0 16px; font-size: 13px; color: #6C6C70; text-transform: uppercase; letter-spacing: .02em">
+        <span>Aperçu · {{newCount}} nouveaux</span><span>{{dupLabel}}</span>
+      </div>
+      <div style="background: #fff; border-radius: 22px; padding: 12px; display: flex; flex-wrap: wrap; gap: 7px; max-height: 196px; overflow: hidden">
+        <sc-for list="{{items}}" as="i" hint-placeholder-count="8">
+          <span style="{{i.style}}">{{i.label}}<sc-if value="{{i.dup}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px"> · déjà là</span></sc-if></span>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="background: #fff; border-radius: 22px; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px">
+      <div style="flex: 1; display: flex; flex-direction: column">
+        <span style="font-size: 17px">Remplacer la liste actuelle</span>
+        <span style="font-size: 13px; color: #6C6C70">Sinon, les éléments s'ajoutent à la suite</span>
+      </div>
+      <button role="switch" aria-checked="{{replace}}" aria-label="Remplacer la liste actuelle" onClick="{{toggleReplace}}" style="{{trackStyle}}"><span style="{{knobStyle}}"></span></button>
+    </div>
+  </div>
+
+  <div style="margin-top: auto; padding: 16px 16px 34px">
+    <a href="App_Nouvelle.dc.html" style="display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; border-radius: 999px; background: #7DE8C1; color: #1E1F24; text-decoration: none; font-size: 17px; font-weight: 600; box-shadow: 0 6px 18px rgba(47,191,140,.35)">{{cta}}</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.samples = {
+      names: 'Comtesse Clémentine, Docteur Disco, Lord Marron\n"Sir Raclette III"; Madame Mojito\nLe Baron Bûche, Miss Tartiflette, Capitaine Paillette\nDuchesse Fondue',
+      messages: 'Santé, et vive les mariés !\nQui a volé la dernière part ?\n"On danse, oui ou non ?"\nJe veux une chanson de Noël'
+    };
+    this.existing = {
+      names: ['Capitaine Raclette', 'Duchesse Fondue', 'Baron Paillettes', 'Docteur Disco', 'Lord Marron', 'Miss Tartiflette'],
+      messages: ['Santé à tous !', 'Qui a fini le fromage ?']
+    };
+    this.state = { mode: 'names', raw: this.samples.names, replace: false };
+  }
+  renderVals() {
+    const mode = this.state.mode;
+    const raw = this.state.raw || '';
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    let parts, detected;
+    if (mode === 'messages') {
+      parts = lines;
+      detected = 'Messages : une ligne = un message (les virgules sont gardées)';
+    } else {
+      const hasSep = /[,;\t]/.test(raw);
+      parts = lines.flatMap(l => hasSep ? l.split(/[,;\t]/) : [l]);
+      detected = hasSep ? 'Séparateurs détectés : retours à la ligne, virgules et points-virgules' : 'Un élément par ligne';
+    }
+    parts = parts.map(p => p.trim().replace(/^["'«\s]+|["'»\s]+$/g, '')).filter(Boolean);
+    const existing = this.state.replace ? [] : this.existing[mode].map(x => x.toLowerCase());
+    const seen = new Set();
+    const items = [];
+    parts.forEach(label => {
+      const key = label.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      const dup = existing.includes(key);
+      items.push({ label, dup, style: 'display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; font-size: 15px; '
+        + (dup ? 'background: transparent; border: 1px dashed #C7C7CC; color: #6C6C70; text-decoration: line-through;' : 'background: #EEF9C6; border: 1px solid transparent; color: #000;') });
+    });
+    const newCount = items.filter(i => !i.dup).length;
+    const dups = items.length - newCount;
+    const tabStyle = (sel) => 'min-height: 36px; border: 0; border-radius: 999px; cursor: pointer; font: ' + (sel ? 600 : 500) + ' 14px -apple-system, system-ui, sans-serif; color: #000; ' + (sel ? 'background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.12);' : 'background: transparent;');
+    const r = this.state.replace;
+    return {
+      tabs: [['names', 'Noms incroyables'], ['messages', 'Messages prêts']].map(([id, label]) => ({ label, selected: id === mode, style: tabStyle(id === mode), pick: () => this.setState({ mode: id, raw: this.samples[id] }) })),
+      raw, onRaw: (e) => this.setState({ raw: e.target.value }),
+      paste: () => this.setState({ raw: this.samples[mode] }),
+      detected, items, newCount,
+      dupLabel: dups > 0 ? dups + (dups > 1 ? ' doublons ignorés' : ' doublon ignoré') : '',
+      replace: r, toggleReplace: () => this.setState({ replace: !r }),
+      trackStyle: 'position: relative; width: 51px; height: 31px; border-radius: 999px; border: 0; padding: 0; cursor: pointer; flex: none; background: ' + (r ? '#2FBF8C' : '#E9E9EB'),
+      knobStyle: 'position: absolute; top: 2px; left: ' + (r ? 22 : 2) + 'px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2)',
+      cta: newCount === 0 ? 'Rien de nouveau à ajouter' : 'Ajouter ' + newCount + (mode === 'names' ? (newCount > 1 ? ' noms' : ' nom') : (newCount > 1 ? ' messages' : ' message'))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La Bobine — grosseur des points</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ticket{-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%}
+</style>
+</helmet>
+<div style="width: 1400px; height: 690px; box-sizing: border-box; padding: 40px 44px; display: flex; flex-direction: column; gap: 26px; background-color: #E7EBF1; background-image: linear-gradient(#CDD4DF 1px, transparent 1px), linear-gradient(90deg, #CDD4DF 1px, transparent 1px); background-size: 20px 20px; font-family: 'Bricolage Grotesque', system-ui, sans-serif; color: #1E1F24">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.03em">Trame de points : quelle grosseur ?</h1>
+    <p style="margin: 0; font-size: 15px; color: #3F4654; max-width: 1100px">Même principe que la proposition de départ (points ronds inclinés à 45°, plus gros dans les zones sombres), avec trois espacements. Rendu exact de ce qui sort de l'imprimante : noir et blanc pur, 384 points de large, affiché à 1 point = 1 pixel.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px">
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 8px"><span style="padding: 2px 10px; border-radius: 999px; background: #7DE8C1; border: 2px solid #1E1F24; font-weight: 800; font-size: 14px">Fins</span><span style="font-size: 13px; color: #3F4654">Espacement 6 points · ~0,75 mm (la proposition de départ)</span></div>
+      <div class="ticket" style="padding: 14px 14px 24px; background: #fff; box-shadow: 0 10px 24px -14px rgba(30,40,60,.6)">
+        <img src="/_blob/5e0efcf866bb7915204b5576a59c24f1" alt="Boule de Noël en trame de points, espacement 6 points" style="display: block; width: 384px; height: 384px; image-rendering: pixelated">
+      </div>
+    </figure>
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 8px"><span style="padding: 2px 10px; border-radius: 999px; background: #D4F24A; border: 2px solid #1E1F24; font-weight: 800; font-size: 14px">Moyens</span><span style="font-size: 13px; color: #3F4654">Espacement 9 points · ~1,1 mm</span></div>
+      <div class="ticket" style="padding: 14px 14px 24px; background: #fff; box-shadow: 0 10px 24px -14px rgba(30,40,60,.6)">
+        <img src="/_blob/e4a5d53e584673123a4b9afc1eaf4c6a" alt="Boule de Noël en trame de points, espacement 9 points" style="display: block; width: 384px; height: 384px; image-rendering: pixelated">
+      </div>
+    </figure>
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 8px"><span style="padding: 2px 10px; border-radius: 999px; background: #FF8AD4; border: 2px solid #1E1F24; font-weight: 800; font-size: 14px">Gros</span><span style="font-size: 13px; color: #3F4654">Espacement 12 points · ~1,5 mm</span></div>
+      <div class="ticket" style="padding: 14px 14px 24px; background: #fff; box-shadow: 0 10px 24px -14px rgba(30,40,60,.6)">
+        <img src="/_blob/084e7dbe497b699dc6a86fa67747577d" alt="Boule de Noël en trame de points, espacement 12 points" style="display: block; width: 384px; height: 384px; image-rendering: pixelated">
+      </div>
+    </figure>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1400,"height":690}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

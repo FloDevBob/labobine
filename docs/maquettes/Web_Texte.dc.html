@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La Bobine — écrire un message</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Caveat:wght@600;700&family=DM+Serif+Display&family=Permanent+Marker&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E1F24}a:hover{color:#000}
+.paper{background-color:#E7EBF1;background-image:linear-gradient(#CDD4DF 1px,transparent 1px),linear-gradient(90deg,#CDD4DF 1px,transparent 1px);background-size:20px 20px}
+.ticket{-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%}
+textarea{resize:none;outline:none}
+textarea::placeholder{color:#646C7A}
+</style>
+</helmet>
+<div class="paper" style="width: 390px; height: 844px; box-sizing: border-box; padding: 22px 22px 28px; display: flex; flex-direction: column; gap: 14px; font-family: 'Bricolage Grotesque', system-ui, sans-serif; color: #1E1F24; overflow: hidden">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <span style="display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-size: 20px; letter-spacing: -0.02em"><svg width="38" height="32" viewBox="0 0 48 40" fill="none" stroke="#1E1F24" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h33a4 6.5 0 0 1 0 13H7a4 6.5 0 0 1 0-13z" fill="#D4F24A"/><path d="M10 13h27v19l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5V13z" fill="#fff"/><path d="M15 20h17M15 25h11" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="40" cy="10.5" rx="4" ry="6.5" fill="#D4F24A"/><ellipse cx="40" cy="10.5" rx="2.6" ry="4.3" stroke="#FF5B3A" stroke-width="1.3"/><ellipse cx="40" cy="10.5" rx="1.1" ry="1.9" fill="#1E1F24"/></svg>La Bobine</span>
+    <span style="position: relative; font-family: 'Special Elite', monospace; font-size: 13px; background: #fff; padding: 7px 10px; box-shadow: 0 4px 10px -6px rgba(30,40,60,.5)">
+      <span aria-hidden="true" style="position: absolute; top: -7px; left: 14px; width: 34px; height: 12px; background: rgba(212,242,74,.92); transform: rotate(-6deg)"></span>
+      Capitaine Raclette
+    </span>
+  </div>
+
+  <nav aria-label="Type d'envoi" style="display: flex; gap: 6px; padding: 5px; background: rgba(30,31,36,.08); border-radius: 999px">
+    <a href="Web_Texte.dc.html" aria-current="page" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 999px; background: #A38BFF; color: #1E1F24; text-decoration: none; font-weight: 800; font-size: 15px; box-shadow: inset 0 0 0 2px #1E1F24">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 16l2.5-.6L15 7l-2-2-8.4 8.5z"/></svg>Écrire</a>
+    <a href="Web_Photo.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 999px; color: #1E1F24; text-decoration: none; font-weight: 700; font-size: 15px">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3l1.5-2h5L14 7h3v9H3z"/><circle cx="10" cy="11.5" r="2.8"/></svg>Photo</a>
+  </nav>
+
+  <label style="display: flex; flex-direction: column; gap: 4px; background: #fff; border-radius: 14px; padding: 10px 14px; box-shadow: 0 1px 0 rgba(30,40,60,.08)">
+    <span style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #4B5262">Ton message</span>
+    <textarea rows="2" maxlength="120" value="{{text}}" onChange="{{onText}}" placeholder="Écris ici…" style="border: 0; padding: 0; background: transparent; font: 500 17px/1.3 'Bricolage Grotesque', sans-serif; color: #1E1F24"></textarea>
+  </label>
+
+  <div style="position: relative; align-self: center; width: 300px; transform: rotate(-1deg)">
+    <span aria-hidden="true" style="position: absolute; top: -9px; left: 50%; margin-left: -36px; width: 72px; height: 20px; background: rgba(255,138,212,.9); transform: rotate(-3deg); z-index: 1"></span>
+    <div class="ticket" style="background: #fff; padding: 24px 18px 28px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 24px -14px rgba(30,40,60,.6); min-height: 170px; box-sizing: border-box">
+      <div style="{{lineStyle}}">
+        <sc-for list="{{words}}" as="w" hint-placeholder-count="6">
+          <span style="position: relative; display: inline-block">
+            <button onClick="{{w.tap}}" aria-label="Marquer le mot {{w.label}}" style="{{w.btnStyle}}">{{w.label}}</button>
+            <sc-if value="{{w.circle}}" hint-placeholder-val="{{false}}">
+              <svg aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none" style="position: absolute; left: -10%; top: -14%; width: 120%; height: 128%; pointer-events: none; overflow: visible"><path d="M8 22C6 9 40 3 66 5s30 10 28 19-30 14-56 12S4 30 14 16" fill="none" stroke="#1E1F24" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+            </sc-if>
+            <sc-if value="{{w.under}}" hint-placeholder-val="{{false}}">
+              <svg aria-hidden="true" viewBox="0 0 100 10" preserveAspectRatio="none" style="position: absolute; left: 0; bottom: -2px; width: 100%; height: 9px; pointer-events: none; overflow: visible"><path d="M2 6C25 2 50 8 98 3" fill="none" stroke="#1E1F24" stroke-width="2.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+            </sc-if>
+          </span>
+        </sc-for>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-family: 'Special Elite', monospace; font-size: 11px; color: #5B6270; border-top: 1px dashed #B5BDC9; padding-top: 8px">
+        <span>— Capitaine Raclette</span><span>22:41</span>
+      </div>
+    </div>
+  </div>
+  <span style="align-self: center; font-family: 'Permanent Marker', cursive; font-size: 14px; color: #3F4654; transform: rotate(-1.5deg)">touche un mot pour l'entourer ou le souligner</span>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 10px">
+    <div role="radiogroup" aria-label="Police" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{fonts}}" as="f" hint-placeholder-count="3">
+        <button role="radio" aria-checked="{{f.selected}}" aria-label="{{f.label}}" onClick="{{f.pick}}" style="{{f.chipStyle}}"><span style="{{f.sampleStyle}}">Aa</span><span style="font-size: 10px; font-weight: 600">{{f.label}}</span></button>
+      </sc-for>
+    </div>
+    <div role="radiogroup" aria-label="Taille" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{sizes}}" as="z" hint-placeholder-count="3">
+        <button role="radio" aria-checked="{{z.selected}}" onClick="{{z.pick}}" style="{{z.chipStyle}}"><span style="font-weight: 800; font-size: 15px">{{z.label}}</span></button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 7px">
+    <sc-for list="{{presets}}" as="p" hint-placeholder-count="4">
+      <button onClick="{{p.use}}" style="min-height: 34px; padding: 6px 11px; border: 1.5px solid #1E1F24; border-radius: 999px; background: #7DE8C1; font: 600 13px 'Bricolage Grotesque', sans-serif; color: #1E1F24; cursor: pointer">{{p.label}}</button>
+    </sc-for>
+  </div>
+
+  <a href="Web_Envoye.dc.html" style="margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; border-radius: 999px; background: #FF5B3A; color: #1E1F24; text-decoration: none; font-weight: 800; font-size: 19px; border: 2.5px solid #1E1F24; box-shadow: 0 5px 0 #1E1F24">
+    <svg width="30" height="33" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true" style="transform: rotate(-8deg); margin: -6px 0"><path d="M5 2h14v16l-1.75 2.2l-1.75-2.2l-1.75 2.2l-1.75-2.2l-1.75 2.2l-1.75-2.2l-1.75 2.2l-1.75-2.2z" fill="#fff"/><path d="M8.5 7h7M8.5 11h4.5" stroke-linecap="round"/></svg>
+    Hop, dans la bobine !
+  </a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { font: 'hand', size: 'L', text: 'Santé à tous, et vive la bûche !', marks: { 2: 'circle', 6: 'under' } }; }
+  renderVals() {
+    const F = {
+      hand: { label: 'Manuscrit', css: "'Caveat', cursive", w: 700, sizes: { M: 26, L: 34, XL: 46 } },
+      sans: { label: 'Sans', css: "'Bricolage Grotesque', sans-serif", w: 800, sizes: { M: 19, L: 25, XL: 34 } },
+      serif: { label: 'Serif', css: "'DM Serif Display', serif", w: 400, sizes: { M: 22, L: 29, XL: 40 } }
+    };
+    const cur = F[this.state.font];
+    const px = cur.sizes[this.state.size];
+    const chip = (sel) => 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 52px; border-radius: 10px; cursor: pointer; color: #1E1F24; '
+      + (sel ? 'background: #D4F24A; border: 2px solid #1E1F24; box-shadow: 0 3px 0 #1E1F24;' : 'background: rgba(255,255,255,.55); border: 2px solid rgba(30,31,36,.14);');
+    const fonts = Object.keys(F).map(k => ({ label: F[k].label, selected: k === this.state.font, pick: () => this.setState({ font: k }), chipStyle: chip(k === this.state.font), sampleStyle: 'font-family: ' + F[k].css + '; font-weight: ' + F[k].w + '; font-size: ' + (k === 'hand' ? 22 : 17) + 'px; line-height: 1' }));
+    const sizes = ['M', 'L', 'XL'].map(z => ({ label: z, selected: z === this.state.size, pick: () => this.setState({ size: z }), chipStyle: chip(z === this.state.size) }));
+    const cycle = { undefined: 'circle', circle: 'under', under: undefined };
+    const words = (this.state.text || ' ').split(/\s+/).filter(Boolean).map((label, i) => {
+      const m = this.state.marks[i];
+      return {
+        label, circle: m === 'circle', under: m === 'under',
+        tap: () => { const marks = { ...this.state.marks }; const next = cycle[m]; if (next) marks[i] = next; else delete marks[i]; this.setState({ marks }); },
+        btnStyle: 'border: 0; background: transparent; padding: 0 2px; margin: 0; cursor: pointer; color: #1E1F24; font: inherit; line-height: inherit'
+      };
+    });
+    const presets = ['Santé à tous !', 'Qui a fini le fromage ?', 'Une chanson, vite !', 'Meilleure soirée de l’année'].map(label => ({ label, use: () => this.setState({ text: label, marks: {} }) }));
+    return {
+      text: this.state.text,
+      onText: (e) => this.setState({ text: e.target.value, marks: {} }),
+      fonts, sizes, words, presets,
+      lineStyle: 'display: flex; flex-wrap: wrap; column-gap: ' + Math.round(px * 0.22) + 'px; row-gap: 4px; font-family: ' + cur.css + '; font-weight: ' + cur.w + '; font-size: ' + px + 'px; line-height: 1.12;' + (this.state.font === 'sans' ? ' text-transform: uppercase; letter-spacing: -0.01em;' : '')
+    };
+  }
+}
+</script>
+</body>
+</html>

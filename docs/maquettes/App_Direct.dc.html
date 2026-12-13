@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La Bobine — soirée en direct</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#0B7350}a:hover{color:#9E2C13}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes prog{from{width:18%}to{width:92%}}
+@media (prefers-reduced-motion:reduce){.pulse,.prog{animation:none}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 1160px; box-sizing: border-box; background: #F2F2F7; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; color: #000; display: flex; flex-direction: column; overflow: hidden">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 4px">
+    <span style="display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px; border-radius: 999px; background: rgba(125,232,193,.35); color: #0E6B4A; font-size: 14px; font-weight: 600">
+      <span class="pulse" aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #2FBF8C; animation: pulse 1.6s ease-in-out infinite"></span>En direct</span>
+    <button aria-label="Plus d'options" style="width: 44px; height: 44px; border-radius: 50%; border: 0.5px solid rgba(0,0,0,.08); background: rgba(255,255,255,.8); box-shadow: 0 2px 10px rgba(0,0,0,.08); display: flex; align-items: center; justify-content: center; cursor: pointer">
+      <svg width="20" height="6" viewBox="0 0 20 6" fill="#1C1C1E" aria-hidden="true"><circle cx="3" cy="3" r="2.2"/><circle cx="10" cy="3" r="2.2"/><circle cx="17" cy="3" r="2.2"/></svg></button>
+  </div>
+  <div style="padding: 4px 20px 14px; display: flex; flex-direction: column; gap: 2px">
+    <h1 style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">Noël chez Flo</h1>
+    <span style="font-size: 15px; color: #6C6C70">Code <span style="font-family: ui-monospace, 'SF Mono', monospace; font-weight: 600; color: #000">NOEL-26</span> · ouverte depuis 20:12</span>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 18px; padding: 0 16px">
+    <div style="background: #fff; border-radius: 26px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div style="width: 44px; height: 44px; border-radius: 12px; background: #D8F8EC; display: flex; align-items: center; justify-content: center">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0B7350" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></div>
+        <div style="flex: 1; display: flex; flex-direction: column">
+          <span style="font-size: 17px; font-weight: 600">CRAFTS&amp;CO_4777</span>
+          <span style="font-size: 13px; color: #0E6B4A">Connectée · rouleau en place</span>
+        </div>
+        <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 500">
+          <svg width="26" height="13" viewBox="0 0 26 13" aria-hidden="true"><rect x=".75" y=".75" width="21.5" height="11.5" rx="3.2" fill="none" stroke="#8E8E93" stroke-width="1.5"/><rect x="23.5" y="4.25" width="1.8" height="4.5" rx=".9" fill="#8E8E93"/><rect x="2.5" y="2.5" width="15" height="8" rx="1.8" fill="#2FBF8C"/></svg>82 %</span>
+      </div>
+      <sc-if value="{{printing}}" hint-placeholder-val="{{true}}">
+        <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: #F7F7F9">
+          <div style="display: flex; justify-content: space-between; font-size: 15px">
+            <span>Imprime la photo d'<strong>Agent Mojito</strong></span><span style="color: #6C6C70">~ 6 s</span>
+          </div>
+          <div style="height: 6px; border-radius: 3px; background: #E5E5EA; overflow: hidden"><div class="prog" style="height: 100%; width: 60%; background: #0B7350; border-radius: 3px; animation: prog 6s linear infinite"></div></div>
+        </div>
+      </sc-if>
+      <button onClick="{{togglePause}}" style="{{pauseStyle}}">
+        <sc-if value="{{paused}}" hint-placeholder-val="{{false}}">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6 4l11 6-11 6z"/></svg>
+        </sc-if>
+        <sc-if value="{{running}}" hint-placeholder-val="{{true}}">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="3.5" height="12" rx="1"/><rect x="11.5" y="4" width="3.5" height="12" rx="1"/></svg>
+        </sc-if>
+        {{pauseLabel}}</button>
+      <sc-if value="{{paused}}" hint-placeholder-val="{{false}}">
+        <span style="font-size: 13px; color: #6C6C70; text-align: center; margin-top: -6px">Les envois continuent d'arriver et attendent dans la file.</span>
+      </sc-if>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{actions}}" as="a" hint-placeholder-count="3">
+        <button style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 92px; padding: 12px; border: 0; border-radius: 22px; background: #fff; cursor: pointer; text-align: left; font: 600 14px -apple-system, system-ui, sans-serif; color: #000">
+          <span style="{{a.badge}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E1F24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{a.icon}}"/></svg></span>
+          <span style="line-height: 1.2">{{a.label}}</span></button>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 13px; color: #6C6C70; text-transform: uppercase; letter-spacing: .02em; padding: 0 16px">{{queueTitle}}</span>
+      <div style="background: #fff; border-radius: 26px; overflow: hidden">
+        <sc-for list="{{queue}}" as="q" hint-placeholder-count="2">
+          <div style="display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 8px 8px 16px; border-bottom: 0.5px solid #E5E5EA">
+            <div style="width: 36px; height: 36px; border-radius: 10px; background: #F2F2F7; display: flex; align-items: center; justify-content: center; flex: none">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#3A3A3C" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="{{q.icon}}"/></svg></div>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+              <span style="font-size: 15px; font-weight: 600">{{q.name}} <span style="font-weight: 400; color: #6C6C70">· {{q.time}}</span></span>
+              <span style="font-size: 15px; color: #3A3A3C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{q.preview}}</span>
+            </div>
+            <button onClick="{{q.remove}}" style="min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: #D70015; font: 15px -apple-system, system-ui, sans-serif; cursor: pointer">Retirer</button>
+          </div>
+        </sc-for>
+        <sc-if value="{{queueEmpty}}" hint-placeholder-val="{{false}}">
+          <div style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #6C6C70">Rien en attente, tout est imprimé.</div>
+        </sc-if>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 0 16px">
+        <span style="font-size: 13px; color: #6C6C70; text-transform: uppercase; letter-spacing: .02em">Déjà imprimé · 47</span>
+        <a href="App_Fin.dc.html" style="font-size: 15px; text-decoration: none">Voir la bande</a>
+      </div>
+      <div style="background: #fff; border-radius: 26px; overflow: hidden">
+        <sc-for list="{{done}}" as="d" hint-placeholder-count="3">
+          <div style="display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; border-bottom: 0.5px solid #E5E5EA">
+            <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#2FBF8C"/><path d="M6 10.5l2.6 2.5L14 7.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span style="flex: 1; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><strong style="font-weight: 600">{{d.name}}</strong> — {{d.preview}}</span>
+            <span style="font-size: 13px; color: #6C6C70">{{d.time}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="background: #fff; border-radius: 26px; overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-bottom: 0.5px solid #E5E5EA">
+        <span style="flex: 1; font-size: 17px">Valider avant impression</span>
+        <button role="switch" aria-checked="{{validate}}" aria-label="Valider avant impression" onClick="{{toggleValidate}}" style="{{trackStyle}}"><span style="{{knobStyle}}"></span></button>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px">
+        <span style="flex: 1; font-size: 17px">Un envoi par invité</span>
+        <span style="font-size: 17px; color: #6C6C70">toutes les 30 s</span>
+      </div>
+    </div>
+  </div>
+
+  <nav aria-label="Navigation" style="position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; border-radius: 999px; background: rgba(255,255,255,.72); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 0.5px solid rgba(0,0,0,.08); box-shadow: 0 8px 30px rgba(0,0,0,.12)">
+    <a href="App_Direct.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 84px; padding: 6px 10px; border-radius: 999px; background: rgba(125,232,193,.32); color: #0B7350; text-decoration: none; font-size: 11px; font-weight: 600">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/></svg>En direct</a>
+    <a href="App_Fin.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 84px; padding: 6px 10px; border-radius: 999px; color: #3A3A3C; text-decoration: none; font-size: 11px; font-weight: 600">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><ellipse cx="12" cy="5" rx="7" ry="2.5"/><ellipse cx="12" cy="19" rx="7" ry="2.5"/><path d="M5 5v14M19 5v14"/></svg>La bande</a>
+    <a href="App_Nouvelle.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 84px; padding: 6px 10px; border-radius: 999px; color: #3A3A3C; text-decoration: none; font-size: 11px; font-weight: 600">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Réglages</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1160}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { paused: false, validate: false, queue: [
+      { id: 1, name: 'Mamie Turbo', time: '22:44', preview: 'Qui a fini le fromage ?', kind: 'text' },
+      { id: 2, name: 'Docteur Disco', time: '22:44', preview: 'Photo · « Le roi de la piste »', kind: 'photo' }
+    ] };
+  }
+  renderVals() {
+    const paused = this.state.paused;
+    const v = this.state.validate;
+    const textIcon = 'M4 5h12M4 9h12M4 13h8';
+    const photoIcon = 'M3 7h3l1.5-2h5L14 7h3v9H3zM10 9a2.8 2.8 0 1 0 0 5.6A2.8 2.8 0 0 0 10 9z';
+    const bd = (c) => 'width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: ' + c;
+    const queue = this.state.queue.map(q => ({ ...q, icon: q.kind === 'photo' ? photoIcon : textIcon, remove: () => this.setState({ queue: this.state.queue.filter(x => x.id !== q.id) }) }));
+    return {
+      paused, running: !paused, printing: !paused,
+      pauseLabel: paused ? 'Reprendre l’impression' : 'Mettre en pause',
+      togglePause: () => this.setState({ paused: !paused }),
+      pauseStyle: 'display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: 999px; border: 0; cursor: pointer; font: 600 17px -apple-system, system-ui, sans-serif; '
+        + (paused ? 'background: #7DE8C1; color: #1E1F24;' : 'background: #F2F2F7; color: #000;'),
+      actions: [
+        { badge: bd('#D4F24A'), label: 'Réimprimer le QR', icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2' },
+        { badge: bd('#FF5B3A'), label: 'Sortir le papier', icon: 'M6 3h12v8H6zM12 14v7M8.5 17.5L12 21l3.5-3.5' },
+        { badge: bd('#A38BFF'), label: 'Message de l’hôte', icon: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5' }
+      ],
+      queue, queueEmpty: queue.length === 0,
+      queueTitle: 'File d’attente · ' + queue.length,
+      done: [
+        { name: 'Agent Mojito', preview: 'Photo · « La bûche avant le massacre »', time: '22:43' },
+        { name: 'Capitaine Raclette', preview: 'Santé à tous, et vive la bûche !', time: '22:41' },
+        { name: 'Le Yéti Poli', preview: 'Une chanson, vite !', time: '22:39' }
+      ],
+      validate: v,
+      toggleValidate: () => this.setState({ validate: !v }),
+      trackStyle: 'position: relative; width: 51px; height: 31px; border-radius: 999px; border: 0; padding: 0; cursor: pointer; flex: none; transition: background .2s; background: ' + (v ? '#2FBF8C' : '#E9E9EB'),
+      knobStyle: 'position: absolute; top: 2px; left: ' + (v ? 22 : 2) + 'px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: left .2s'
+    };
+  }
+}
+</script>
+</body>
+</html>

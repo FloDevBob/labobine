@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La Bobine — ticket QR imprimé</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ticket{-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%}
+</style>
+</helmet>
+<div style="width: 300px; height: 620px; box-sizing: border-box; padding: 24px 22px; background: #E9E3D8; display: flex; justify-content: center">
+  <div class="ticket" style="width: 232px; background: #FFFFFF; padding: 22px 16px 34px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 12px; color: #000; font-family: 'Bricolage Grotesque', sans-serif; box-shadow: 0 10px 22px -14px rgba(0,0,0,.5)">
+    <span style="font-family: 'Special Elite', monospace; font-size: 11px; letter-spacing: .3em">* * * * * * * *</span>
+    <svg width="58" height="48" viewBox="0 0 48 40" fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h33a4 6.5 0 0 1 0 13H7a4 6.5 0 0 1 0-13z" fill="#fff"/><path d="M10 13h27v19l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5V13z" fill="#fff"/><path d="M15 20h17M15 25h11" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="40" cy="10.5" rx="4" ry="6.5" fill="#fff"/><ellipse cx="40" cy="10.5" rx="2.6" ry="4.3" stroke="#000" stroke-width="1.3"/><ellipse cx="40" cy="10.5" rx="1.1" ry="1.9" fill="#000"/></svg>
+    <span style="font-weight: 800; font-size: 30px; letter-spacing: -0.03em; line-height: 1">LA BOBINE</span>
+    <span style="font-family: 'Special Elite', monospace; font-size: 14px">Noël chez Flo</span>
+    <span style="font-size: 13px; line-height: 1.3; text-align: center">Scanne-moi, envoie tes mots et tes photos : ils s'impriment ici.</span>
+    <svg width="168" height="168" viewBox="0 0 25 25" shape-rendering="crispEdges" role="img" aria-label="QR code vers le site de la soirée"><path d="{{qrPath}}" fill="#000"/></svg>
+    <span style="font-family: 'Special Elite', monospace; font-size: 22px; letter-spacing: .12em; border: 2px solid #000; padding: 4px 10px">NOEL-26</span>
+    <span style="font-family: 'Special Elite', monospace; font-size: 10px; text-align: center">flodevbob.github.io/labobine</span>
+    <span style="font-family: 'Special Elite', monospace; font-size: 11px; letter-spacing: .3em">* * * * * * * *</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":300,"height":620}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const n = 25; let d = '';
+    const finder = (x, y) => { const r = []; for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) { const edge = i === 0 || i === 6 || j === 0 || j === 6; const core = i >= 2 && i <= 4 && j >= 2 && j <= 4; if (edge || core) r.push([x + i, y + j]); } return r; };
+    const inFinder = (x, y) => (x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16);
+    let seed = 7;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const cells = [...finder(0, 0), ...finder(18, 0), ...finder(0, 18)];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      if (inFinder(x, y)) continue;
+      if ((x === 6 || y === 6) ? (x + y) % 2 === 0 : rnd() > 0.52) cells.push([x, y]);
+    }
+    cells.forEach(([x, y]) => { d += 'M' + x + ' ' + y + 'h1v1h-1z'; });
+    return { qrPath: d };
+  }
+}
+</script>
+</body>
+</html>

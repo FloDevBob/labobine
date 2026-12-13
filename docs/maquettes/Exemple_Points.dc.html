@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La Bobine — exemple de trame de points</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Permanent+Marker&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ticket{-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%}
+</style>
+</helmet>
+<div style="width: 900px; height: 600px; box-sizing: border-box; padding: 36px 40px; display: flex; flex-direction: column; gap: 22px; background-color: #E7EBF1; background-image: linear-gradient(#CDD4DF 1px, transparent 1px), linear-gradient(90deg, #CDD4DF 1px, transparent 1px); background-size: 20px 20px; font-family: 'Bricolage Grotesque', system-ui, sans-serif; color: #1E1F24">
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <h1 style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.03em">Mise en page « Points »</h1>
+    <p style="margin: 0; font-size: 14px; color: #3F4654">La photo devient une trame de points ronds, inclinée à 45° : plus la zone est sombre, plus le point est gros. Calculée à 384 points de large, la largeur réelle de la tête d'impression.</p>
+  </div>
+  <div style="display: flex; align-items: center; gap: 28px">
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 10px; align-items: center">
+      <div style="position: relative; padding: 10px; background: #fff; box-shadow: 0 6px 16px -8px rgba(30,40,60,.5); transform: rotate(-1.5deg)">
+        <span aria-hidden="true" style="position: absolute; top: -10px; left: 50%; margin-left: -34px; width: 68px; height: 20px; background: rgba(212,242,74,.92); transform: rotate(-3deg)"></span>
+        <img src="/_blob/b664e63b6b630d92afae62c6303c9d61" alt="Photo d'origine : une boule de Noël sur une table" style="display: block; width: 280px; height: 280px">
+      </div>
+      <figcaption style="font-family: 'Permanent Marker', cursive; font-size: 17px">la photo envoyée</figcaption>
+    </figure>
+    <svg width="90" height="50" viewBox="0 0 90 50" fill="none" stroke="#1E1F24" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 30C30 8 56 10 80 26"/><path d="M66 18l14 8-12 10"/></svg>
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 10px; align-items: center">
+      <div class="ticket" style="padding: 16px 16px 26px; background: #fff; box-shadow: 0 10px 24px -14px rgba(30,40,60,.6); display: flex; flex-direction: column; gap: 10px">
+        <img src="/_blob/f4f4e2cc3dd097b75de7c45fa5388bad" alt="La même photo convertie en trame de points ronds de tailles variables" style="display: block; width: 310px; height: 310px">
+        <span style="display: flex; justify-content: space-between; font-family: 'Special Elite', monospace; font-size: 11px"><span>— Agent Mojito</span><span>22:43</span></span>
+      </div>
+      <figcaption style="font-family: 'Permanent Marker', cursive; font-size: 17px">ce qui sort de la bobine</figcaption>
+    </figure>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":900,"height":600}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
