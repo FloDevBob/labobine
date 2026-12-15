@@ -503,23 +503,25 @@ h1:focus { outline: none; }
 
 /* ---------------------------------------------------------------- écran d'envoi à onglets */
 
-/* L'écran tient dans la hauteur de la fenêtre : seul le panneau défile, sous le bouton fixe. */
-.screen-compose { height: 100dvh; min-height: 0; padding-bottom: 0; overflow: hidden; }
-.viewport { flex: 1; min-height: 0; margin: 0 -22px; overflow: hidden; }
+/* C'est la page qui défile (pas un cadre intérieur) : Safari peut ainsi réduire sa barre d'adresse.
+   Les trois panneaux sont côte à côte ; la piste prend la hauteur du panneau affiché (fixée en JS). */
+.screen-compose { padding-bottom: 0; }
+.viewport { margin: 0 -22px; overflow-x: clip; }
 .track {
-  display: flex; height: 100%; width: 300%; --tab: 0;
+  display: flex; align-items: flex-start; width: 300%; --tab: 0;
+  overflow-y: clip;
   transform: translateX(calc(var(--tab) * -100% / 3));
-  transition: transform .45s cubic-bezier(.25, .9, .3, 1);
+  transition: transform .45s cubic-bezier(.25, .9, .3, 1), height .45s cubic-bezier(.25, .9, .3, 1);
 }
 .panel {
-  width: calc(100% / 3); height: 100%; box-sizing: border-box; flex: none;
-  padding: 16px 22px 124px; display: flex; flex-direction: column; gap: 14px;
-  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  width: calc(100% / 3); box-sizing: border-box; flex: none;
+  padding: 16px 22px calc(124px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px;
 }
-.panel::-webkit-scrollbar { display: none; }
+/* Bouton toujours visible, collé au bas de l'écran (au-dessus de la barre de Safari quand elle est là). */
 .send-bar {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
-  padding: 26px 22px max(28px, env(safe-area-inset-bottom));
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 4;
+  max-width: 430px; margin: 0 auto;
+  padding: 26px 22px max(20px, env(safe-area-inset-bottom));
   background: linear-gradient(rgba(231, 235, 241, 0), var(--grid) 38%);
   pointer-events: none;
 }
@@ -555,3 +557,14 @@ h1:focus { outline: none; }
   .tab-pill, .track, .picture-box, .ticket-text, .sticker-choice { transition: none; }
   .picture img.fade-in, .sticker-preview .pop { animation: none; }
 }
+
+/* Longueur du message : compteur à l'approche de la limite, XL réservé aux messages courts. */
+.field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.counter { font-size: 12px; font-weight: 600; color: #4B5262; font-variant-numeric: tabular-nums; }
+.counter.full { color: #9E2C13; }
+.chip[aria-disabled="true"] { background: transparent; border-style: dashed; color: #646C7A; box-shadow: none; }
+.size-note { margin: -6px 0 0; min-height: 0; font-size: 12px; color: #4B5262; text-align: right; }
+.size-note:empty { display: none; }
+.size-note.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .size-note.shake { animation: none; } }

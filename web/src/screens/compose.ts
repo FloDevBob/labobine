@@ -1,5 +1,5 @@
 import type { App, Tab } from '../app'
-import { h, icon } from '../dom'
+import { h, icon, reducedMotion } from '../dom'
 import * as icons from '../icons'
 import { header, sendButton, type Panel } from './parts'
 import { photoPanel } from './photo'
@@ -47,7 +47,13 @@ export function composeScreen(app: App, initial: Tab) {
   })
   const track = h('div', { class: 'track' }, panels.map((panel) => panel.el))
 
-  function select(index: number) {
+  // La piste prend la hauteur du panneau affiché : la page défile juste ce qu'il faut.
+  const fitTrack = () => { track.style.height = `${panels[current]!.el.offsetHeight}px` }
+  const observer = new ResizeObserver(fitTrack)
+  panels.forEach((panel) => observer.observe(panel.el))
+
+  function select(index: number, first = false) {
+    const changedTab = index !== current
     current = index
     nav.style.setProperty('--tab', String(index))
     track.style.setProperty('--tab', String(index))
@@ -58,9 +64,14 @@ export function composeScreen(app: App, initial: Tab) {
     // Les panneaux cachés sortent du parcours au clavier et des lecteurs d'écran.
     panels.forEach((panel, i) => { panel.el.inert = i !== index })
     panels[index]!.shown?.()
+    fitTrack()
+    // Nouvel onglet : on remonte en haut de la page (sans à-coup si le mouvement est réduit).
+    if (!first && changedTab && window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })
+    }
     send.update()
   }
-  select(current)
+  select(current, true)
 
   const screen = h('main', { class: 'screen screen-compose' },
     header({ guest: name }),
@@ -70,6 +81,7 @@ export function composeScreen(app: App, initial: Tab) {
     h('div', { class: 'send-bar' }, send.button),
   ) as HTMLElement & { cleanup?: () => void }
   screen.cleanup = () => {
+    observer.disconnect()
     send.stop()
     panels.forEach((panel) => panel.cleanup?.())
   }

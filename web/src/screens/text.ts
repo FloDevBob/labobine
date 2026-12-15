@@ -10,6 +10,12 @@ const fonts: { id: Font; label: string }[] = [
   { id: 'type', label: 'Machine' },
 ]
 const sizes: Size[] = ['M', 'L', 'XL']
+/** Longueur maximale d'un message (la base accepte la même). */
+export const TEXT_MAX = 280
+/** En XL, seuls les messages courts : au-delà, le ticket déroulerait des dizaines de centimètres. */
+export const XL_MAX = 40
+/** Le compteur apparaît à l'approche de la limite. */
+const COUNTER_FROM = 200
 /** 1er toucher : entouré ; 2e : souligné ; 3e : rien. */
 const nextMark: Record<string, Mark | undefined> = { none: 'circle', circle: 'under', under: undefined }
 
@@ -24,8 +30,21 @@ export function textPanel(app: App, changed: () => void): Panel {
   const name = app.party.my_name ?? ''
 
   const textarea = h('textarea', {
-    id: 'message', rows: 2, maxlength: 120, placeholder: 'Écris ici…', enterkeyhint: 'done',
+    id: 'message', rows: 2, maxlength: TEXT_MAX, placeholder: 'Écris ici…', enterkeyhint: 'done',
+    'aria-describedby': 'message-count',
   })
+  const counter = h('span', { id: 'message-count', class: 'counter', 'aria-live': 'polite' })
+  const sizeNote = h('p', { class: 'size-note', id: 'size-note' })
+  const length = () => draft.value.trim().length
+  /** Texte trop long pour XL : on repasse en L. */
+  function fitSize() {
+    if (draft.style.size === 'XL' && length() > XL_MAX) draft.style.size = 'L'
+  }
+  function renderCounter() {
+    const n = draft.value.length
+    counter.textContent = n >= COUNTER_FROM ? `${n} / ${TEXT_MAX}` : ''
+    counter.classList.toggle('full', n >= TEXT_MAX)
+  }
   textarea.value = draft.value
   const line = h('div', { class: 'ticket-text' })
   const time = h('span', {}, clock())
@@ -69,17 +88,29 @@ export function textPanel(app: App, changed: () => void): Panel {
         type: 'button', role: 'radio', class: 'chip', 'aria-checked': String(draft.style.font === id), 'aria-label': label,
         onclick: () => { draft.style.font = id; renderChips(); renderPreview() },
       }, h('span', { class: `sample sample-${id}`, 'aria-hidden': 'true' }, 'Aa'), h('span', { class: 'chip-label' }, label))))
-    sizeGroup.replaceChildren(...sizes.map((size) =>
-      h('button', {
+    const xlBlocked = length() > XL_MAX
+    sizeGroup.replaceChildren(...sizes.map((size) => {
+      const blocked = size === 'XL' && xlBlocked
+      return h('button', {
         type: 'button', role: 'radio', class: 'chip', 'aria-checked': String(draft.style.size === size),
-        'aria-label': `Taille ${size}`,
-        onclick: () => { draft.style.size = size; renderChips(); renderPreview() },
-      }, h('span', { class: 'chip-size' }, size))))
+        'aria-label': blocked ? `Taille ${size}, pour les messages de ${XL_MAX} caractères maximum` : `Taille ${size}`,
+        'aria-disabled': blocked ? 'true' : null,
+        'aria-describedby': blocked ? 'size-note' : null,
+        onclick: () => {
+          if (blocked) { sizeNote.classList.remove('shake'); void sizeNote.offsetWidth; sizeNote.classList.add('shake'); return }
+          draft.style.size = size; renderChips(); renderPreview()
+        },
+      }, h('span', { class: 'chip-size' }, size))
+    }))
+    sizeNote.textContent = xlBlocked ? `XL : pour les messages courts (${XL_MAX} caractères max).` : ''
   }
 
   textarea.addEventListener('input', () => {
     draft.value = textarea.value
     draft.style.marks = {} // les mots ont changé : les marques ne correspondent plus
+    fitSize()
+    renderChips()
+    renderCounter()
     renderPreview()
     changed()
   })
@@ -91,22 +122,29 @@ export function textPanel(app: App, changed: () => void): Panel {
         draft.value = text
         draft.style.marks = {}
         textarea.value = text
+        fitSize()
+        renderChips()
+        renderCounter()
         renderPreview()
         changed()
       },
     }, text)))
 
+  fitSize()
   renderChips()
+  renderCounter()
   renderPreview()
   const clockTimer = window.setInterval(() => { time.textContent = clock() }, 15_000)
 
   const el = h('section', { class: 'panel panel-text' },
-    h('label', { for: 'message', class: 'field' }, h('span', { class: 'field-label' }, 'Ton message'), textarea),
+    h('label', { for: 'message', class: 'field' },
+      h('span', { class: 'field-head' }, h('span', { class: 'field-label' }, 'Ton message'), counter), textarea),
     h('div', { class: 'ticket-wrap text-ticket' },
       tape('tape-ticket'),
       h('div', { class: 'ticket' }, line, foot)),
     h('p', { class: 'hint marker' }, 'touche un mot pour l’entourer ou le souligner'),
     h('div', { class: 'style-row' }, fontGroup, sizeGroup),
+    sizeNote,
     app.party.presets.length ? presets : null,
   )
 

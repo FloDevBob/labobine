@@ -8,7 +8,7 @@
 -- Pour « se connecter » : request.jwt.claims + set local role authenticated ; « reset role » revient à postgres.
 
 begin;
-select plan(44);
+select plan(47);
 
 insert into auth.users (instance_id, id, aud, role, is_anonymous, created_at, updated_at)
 values ('00000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-4000-a000-00000000000a', 'authenticated', 'authenticated', true, now(), now()),
@@ -88,6 +88,10 @@ select ok(public.submit('NOEL-26', '{"kind": "text", "text": "Joyeux Noël", "st
           'Police machine à écrire acceptée');
 select ok(public.submit('NOEL-26', '{"kind": "text", "text": "Ancien site", "style": {"font": "serif"}}') ? 'id',
           'Ancien site : serif est encore accepté (converti en machine)');
+select ok(public.submit('NOEL-26', jsonb_build_object('kind', 'text', 'text', repeat('a', 280))) ? 'id',
+          'Un message de 280 caractères passe');
+select ok(public.submit('NOEL-26', jsonb_build_object('kind', 'text', 'text', repeat('b', 41), 'style', jsonb_build_object('size', 'XL'))) ? 'id',
+          'Un long message en XL est accepté (et ramené en L, vérifié par l''hôte plus bas)');
 
 -- ---------------------------------------------------------------------------
 -- Photos
@@ -131,7 +135,9 @@ select is((select claimed_by from public.party_names where name = 'Capitaine Rac
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-a000-000000000001", "role": "authenticated", "is_anonymous": false}', true);
 set local role authenticated;
 
-select is((select count(*) from public.submissions where author = 'aaaaaaaa-0000-4000-a000-00000000000a')::int, 5, 'L''hôte voit les 5 envois d''Alice (texte, sticker, 2 textes, photo)');
+select is((select count(*) from public.submissions where author = 'aaaaaaaa-0000-4000-a000-00000000000a')::int, 7, 'L''hôte voit les 7 envois d''Alice (textes, sticker, photo)');
+select is((select style ->> 'size' from public.submissions where text = repeat('b', 41)), 'L',
+          'Plus de 40 caractères : la taille XL est ramenée en L');
 select is((select count(*) from storage.objects where bucket_id = 'photos' and name like '%/aaaaaaaa-0000-4000-a000-00000000000a/%')::int, 1, 'L''hôte voit la photo d''Alice');
 select lives_ok($$ insert into public.parties (code, name) values ('ANNIV-27', 'Anniversaire') $$, 'L''hôte crée une soirée');
 reset role;
