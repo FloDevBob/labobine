@@ -3,7 +3,7 @@ import Foundation
 /// Un envoi d'invité (table `submissions`).
 public struct Submission: Codable, Sendable, Identifiable, Hashable {
     public enum Kind: String, Codable, Sendable {
-        case text, photo
+        case text, photo, sticker
     }
 
     public enum Status: String, Codable, Sendable {
@@ -21,13 +21,15 @@ public struct Submission: Codable, Sendable, Identifiable, Hashable {
     public var photoPath: String?
     public var layout: PhotoLayout?
     public var caption: String?
+    /// Identifiant du sticker (liste dans la base : private.sticker_ids).
+    public var sticker: String?
     public var status: Status
     public var createdAt: Date
     public var printedAt: Date?
 
     public init(id: UUID = UUID(), partyID: UUID, author: UUID, authorName: String, kind: Kind,
                 text: String? = nil, style: TextStyle? = nil, photoPath: String? = nil,
-                layout: PhotoLayout? = nil, caption: String? = nil, status: Status = .queued,
+                layout: PhotoLayout? = nil, caption: String? = nil, sticker: String? = nil, status: Status = .queued,
                 createdAt: Date = .now, printedAt: Date? = nil) {
         self.id = id
         self.partyID = partyID
@@ -39,13 +41,14 @@ public struct Submission: Codable, Sendable, Identifiable, Hashable {
         self.photoPath = photoPath
         self.layout = layout
         self.caption = caption
+        self.sticker = sticker
         self.status = status
         self.createdAt = createdAt
         self.printedAt = printedAt
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, author, kind, text, style, layout, caption, status
+        case id, author, kind, text, style, layout, caption, sticker, status
         case partyID = "party_id"
         case authorName = "author_name"
         case photoPath = "photo_path"
@@ -61,8 +64,8 @@ public struct TextStyle: Codable, Sendable, Hashable {
         case hand
         /// Sans : Bricolage Grotesque 800 en capitales.
         case sans
-        /// Serif : DM Serif Display.
-        case serif
+        /// Machine à écrire : Courier Prime 700 (remplace l'ancien « serif »).
+        case type
     }
 
     public enum Size: String, Codable, Sendable, CaseIterable {
@@ -92,7 +95,9 @@ public struct TextStyle: Codable, Sendable, Hashable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        font = try container.decodeIfPresent(Font.self, forKey: .font) ?? .hand
+        // Les envois faits avant l'arrivée de « Machine » disaient « serif ».
+        let rawFont = try container.decodeIfPresent(String.self, forKey: .font) ?? "hand"
+        font = rawFont == "serif" ? .type : Font(rawValue: rawFont) ?? .hand
         size = try container.decodeIfPresent(Size.self, forKey: .size) ?? .L
         let raw = try container.decodeIfPresent([String: Mark].self, forKey: .marks) ?? [:]
         marks = Dictionary(uniqueKeysWithValues: raw.compactMap { key, value in Int(key).map { ($0, value) } })
@@ -108,5 +113,9 @@ public struct TextStyle: Codable, Sendable, Hashable {
 
 /// Mise en page d'une photo.
 public enum PhotoLayout: String, Codable, Sendable, CaseIterable {
-    case polaroid, full, comic, points
+    case full, comic, points
+    /// Avis de recherche : « RECHERCHÉ·E », la photo, « pour : légende », la récompense.
+    case wanted
+    /// N'est plus proposé (imprimé comme « full ») ; reste lisible pour les anciens envois.
+    case polaroid
 }

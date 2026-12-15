@@ -11,10 +11,10 @@ const supabase = createClient(url, key, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'la-bobine-session' },
 })
 
-export type Font = 'hand' | 'sans' | 'serif'
+export type Font = 'hand' | 'sans' | 'type'
 export type Size = 'M' | 'L' | 'XL'
 export type Mark = 'circle' | 'under'
-export type Layout = 'polaroid' | 'full' | 'comic' | 'points'
+export type Layout = 'full' | 'comic' | 'points' | 'wanted'
 
 export interface TextStyle {
   font: Font
@@ -121,3 +121,7 @@ export async function submitPhoto(code: string, partyId: string, photo: Blob, la
   if (upload.error) throw isOffline(upload.error) ? guestError(upload.error) : new GuestError(messages.upload_failed!, 'upload_failed')
   return rpc<Sent>('submit', { p_code: code, p_payload: { kind: 'photo', photo_path: path, layout, caption } })
 }
+
+/** Sticker choisi dans la liste (stickers.ts), avec un petit mot facultatif. */
+export const submitSticker = (code: string, sticker: string, caption: string) =>
+  rpc<Sent>('submit', { p_code: code, p_payload: { kind: 'sticker', sticker, caption } })

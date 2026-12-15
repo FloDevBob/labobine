@@ -19,16 +19,15 @@ export function infoCard(): HTMLElement {
   )
 }
 
-/** Onglets Écrire / Photo. */
-export function tabs(app: App, current: 'text' | 'photo'): HTMLElement {
-  const tab = (id: 'text' | 'photo', label: string, svg: string) =>
-    h('button', {
-      type: 'button',
-      class: 'tab',
-      'aria-pressed': String(id === current),
-      onclick: () => { if (id !== current) app.go(id) },
-    }, icon(svg), label)
-  return h('nav', { class: 'tabs', 'aria-label': 'Type d’envoi' }, tab('text', 'Écrire', icons.pen), tab('photo', 'Photo', icons.camera))
+/** Un onglet de l'écran d'envoi (Écrire, Photo, Sticker). */
+export interface Panel {
+  el: HTMLElement
+  /** Le contenu est-il prêt à partir (texte non vide, photo ou sticker choisi) ? */
+  ready(): boolean
+  send(): Promise<void>
+  /** Appelé quand l'onglet devient visible. */
+  shown?(): void
+  cleanup?(): void
 }
 
 /**

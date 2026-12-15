@@ -57,12 +57,27 @@ final class Canvas {
         attributed(string, font: font(size: size, weight: weight))
     }
 
-    static func attributed(_ string: String, font: CTFont) -> NSAttributedString {
+    static func attributed(_ string: String, font: CTFont, alignment: CTTextAlignment = .left) -> NSAttributedString {
         let black = CGColor(gray: 0, alpha: 1)
+        var align = alignment
+        let paragraph = withUnsafeBytes(of: &align) { buffer in
+            var setting = CTParagraphStyleSetting(spec: .alignment, valueSize: MemoryLayout<CTTextAlignment>.size, value: buffer.baseAddress!)
+            return CTParagraphStyleCreate(&setting, 1)
+        }
         return NSAttributedString(string: string, attributes: [
             NSAttributedString.Key(kCTFontAttributeName as String): font,
             NSAttributedString.Key(kCTForegroundColorAttributeName as String): black,
+            NSAttributedString.Key(kCTParagraphStyleAttributeName as String): paragraph,
         ])
+    }
+
+    /// Bloc de texte sur toute la largeur, avec marges : image prête à convertir en 1 bit.
+    static func textBlock(_ text: NSAttributedString, width: Int, margin: CGFloat = 8, top: CGFloat = 0, bottom: CGFloat = 0) -> CGImage? {
+        let maxWidth = CGFloat(width) - margin * 2
+        let textHeight = height(of: text, maxWidth: maxWidth)
+        guard let canvas = Canvas(width: width, height: Int(ceil(textHeight + top + bottom))) else { return nil }
+        canvas.draw(text, in: CGRect(x: margin, y: top, width: maxWidth, height: textHeight))
+        return canvas.makeImage()
     }
 
     /// Hauteur du texte mis en page sur `maxWidth`.

@@ -22,7 +22,13 @@ let package = Package(
             dependencies: ["BobineModel"],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),
-        .target(name: "BobineRender", dependencies: ["BobineModel"]),
+        .target(
+            name: "BobineRender",
+            dependencies: ["BobineModel"],
+            // Polices du site (paquets Fontsource) : mêmes fichiers, mêmes coupures de lignes.
+            // Stickers : PNG tirés des SVG du site (scripts/stickers.sh).
+            resources: [.copy("Resources/Fonts"), .copy("Resources/Stickers")]
+        ),
         .testTarget(name: "BobineModelTests", dependencies: ["BobineModel"]),
         .testTarget(name: "BobinePrinterTests", dependencies: ["BobinePrinter"]),
         .testTarget(name: "BobineRenderTests", dependencies: ["BobineRender"]),

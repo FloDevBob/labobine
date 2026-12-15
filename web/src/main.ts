@@ -1,6 +1,6 @@
 import '@fontsource-variable/bricolage-grotesque/opsz.css'
 import '@fontsource/caveat/700.css'
-import '@fontsource/dm-serif-display'
+import '@fontsource/courier-prime/700.css'
 import '@fontsource/permanent-marker'
 import '@fontsource/special-elite'
 import '@fontsource/bangers'
@@ -10,11 +10,10 @@ import { ensureSession, GuestError, joinParty } from './api'
 import type { App, Screen } from './app'
 import { h } from './dom'
 import { codeScreen } from './screens/code'
+import { composeScreen } from './screens/compose'
 import { messageScreen } from './screens/message'
 import { nameScreen } from './screens/name'
-import { photoScreen } from './screens/photo'
 import { sentScreen } from './screens/sent'
-import { textScreen } from './screens/text'
 
 const root = document.getElementById('app')!
 // Chaque écran commence en haut, même après un rechargement.
@@ -56,8 +55,9 @@ function go(screen: Screen) {
     case 'code': show(codeScreen({ onCode: start, toast })); break
     case 'loading': show(messageScreen({ title: 'Ça charge…', busy: true })); break
     case 'name': show(nameScreen(app)); break
-    case 'text': show(textScreen(app)); break
-    case 'photo': show(photoScreen(app)); break
+    case 'text':
+    case 'photo':
+    case 'sticker': show(composeScreen(app, screen)); break
     case 'sent': show(sentScreen(app)); break
     case 'closed': show(closedScreen(app.party.name)); break
     case 'offline': show(offlineScreen(app.code)); break
@@ -95,7 +95,8 @@ async function start(rawCode: string) {
       code: party.code,
       party,
       text: { value: '', style: { font: 'hand', size: 'L', marks: {} } },
-      photo: { draft: null, layout: 'polaroid', caption: '' },
+      photo: { draft: null, layout: 'full', caption: '' },
+      sticker: { id: null, caption: '' },
       nextAllowedAt: new Date(party.next_allowed_at),
       lastSent: null,
       go,

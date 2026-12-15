@@ -8,7 +8,7 @@
 -- Pour « se connecter » : request.jwt.claims + set local role authenticated ; « reset role » revient à postgres.
 
 begin;
-select plan(39);
+select plan(44);
 
 insert into auth.users (instance_id, id, aud, role, is_anonymous, created_at, updated_at)
 values ('00000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-4000-a000-00000000000a', 'authenticated', 'authenticated', true, now(), now()),
@@ -77,6 +77,18 @@ select throws_ok($$ select public.submit('NOEL-26', '{"kind": "text", "text": "C
 select throws_ok($$ select public.submit('NOEL-26', '{"kind": "video"}') $$,
                  'P0001', 'invalid_payload', 'Type d''envoi inconnu');
 
+-- Stickers et police machine à écrire.
+select ok(public.submit('NOEL-26', '{"kind": "sticker", "sticker": "saucisse", "caption": "Ça va ?"}') ? 'id',
+          'Alice envoie un sticker avec un petit mot');
+select throws_ok($$ select public.submit('NOEL-26', '{"kind": "sticker", "sticker": "licorne"}') $$,
+                 'P0001', 'invalid_payload', 'Sticker inconnu');
+select throws_ok($$ select public.submit('NOEL-26', '{"kind": "sticker"}') $$,
+                 'P0001', 'invalid_payload', 'Sticker manquant');
+select ok(public.submit('NOEL-26', '{"kind": "text", "text": "Joyeux Noël", "style": {"font": "type", "size": "XL"}}') ? 'id',
+          'Police machine à écrire acceptée');
+select ok(public.submit('NOEL-26', '{"kind": "text", "text": "Ancien site", "style": {"font": "serif"}}') ? 'id',
+          'Ancien site : serif est encore accepté (converti en machine)');
+
 -- ---------------------------------------------------------------------------
 -- Photos
 -- ---------------------------------------------------------------------------
@@ -119,7 +131,7 @@ select is((select claimed_by from public.party_names where name = 'Capitaine Rac
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-4000-a000-000000000001", "role": "authenticated", "is_anonymous": false}', true);
 set local role authenticated;
 
-select is((select count(*) from public.submissions where author = 'aaaaaaaa-0000-4000-a000-00000000000a')::int, 2, 'L''hôte voit les 2 envois d''Alice');
+select is((select count(*) from public.submissions where author = 'aaaaaaaa-0000-4000-a000-00000000000a')::int, 5, 'L''hôte voit les 5 envois d''Alice (texte, sticker, 2 textes, photo)');
 select is((select count(*) from storage.objects where bucket_id = 'photos' and name like '%/aaaaaaaa-0000-4000-a000-00000000000a/%')::int, 1, 'L''hôte voit la photo d''Alice');
 select lives_ok($$ insert into public.parties (code, name) values ('ANNIV-27', 'Anniversaire') $$, 'L''hôte crée une soirée');
 reset role;

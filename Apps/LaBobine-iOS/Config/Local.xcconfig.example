@@ -1,0 +1,9 @@
+// Copiez ce fichier en Config/Local.xcconfig (non versionné).
+// Votre équipe personnelle (Xcode › Réglages › Comptes) : identifiant à 10 caractères.
+// LB_TEAM = XXXXXXXXXX
+// L'équipe gratuite exige un identifiant d'app unique : changez-le si Xcode le refuse.
+// LB_BUNDLE_ID = fr.flodevbob.labobine
+//
+// Pour tester sur la base locale (Supabase en local) depuis l'iPhone, mettez l'adresse du Mac sur le réseau :
+// SUPABASE_URL = http:/$()/192.168.1.20:54321
+// SUPABASE_KEY = <clé publishable locale, `supabase status`>

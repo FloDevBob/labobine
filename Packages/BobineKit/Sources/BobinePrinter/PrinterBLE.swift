@@ -16,6 +16,8 @@ public struct FoundDevice: Identifiable {
     public let name: String
     public var rssi: Int
     public let peripheral: CBPeripheral
+    /// Déjà connectée au système (Réglages › Bluetooth ou une autre app) : trouvée sans recherche.
+    public var alreadyConnected = false
 
     public var isLikelyPrinter: Bool {
         let upper = name.uppercased()
@@ -93,6 +95,13 @@ public final class PrinterBLE: NSObject {
     /// Faux si la déconnexion vient de l'imprimante : on se reconnecte alors tout seul.
     @ObservationIgnored private var userDisconnected = false
     @ObservationIgnored private var keepAliveTask: Task<Void, Never>?
+    /// Impression en attente de fin (`print(_:settings:)`).
+    @ObservationIgnored private var scanRequested = false
+    @ObservationIgnored private var printWaiter: CheckedContinuation<Bool, Never>?
+    @ObservationIgnored private var printFallback: Task<Void, Never>?
+    /// Garde la dernière imprimante pour s'y reconnecter tout seul (app iPhone).
+    public var remembersPrinter = false
+    private static let rememberedKey = "BobinePrinter.lastPrinter"
 
     override public init() {
         super.init()
@@ -102,21 +111,63 @@ public final class PrinterBLE: NSObject {
     // MARK: Recherche et connexion
 
     public func startScan() {
+        // Bluetooth pas encore prêt (démarrage, alerte d'autorisation) : la recherche partira dès qu'il le sera.
+        scanRequested = true
         guard let central, central.state == .poweredOn else { return }
         devices.removeAll()
+        addSystemConnectedPrinters()
         central.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: false])
         isScanning = true
         add(.info, "Recherche des appareils Bluetooth…")
     }
 
+    /// Une imprimante déjà connectée au système (Réglages › Bluetooth, autre app) ne se signale plus :
+    /// la recherche ne la verrait pas. On l'ajoute à la liste à partir des services connus.
+    private func addSystemConnectedPrinters() {
+        guard let central else { return }
+        let services = Self.knownChannels.map(\.service)
+        for peripheral in central.retrieveConnectedPeripherals(withServices: services)
+            where !devices.contains(where: { $0.id == peripheral.identifier }) {
+            let name = peripheral.name ?? "Imprimante"
+            devices.append(FoundDevice(id: peripheral.identifier, name: name, rssi: 0, peripheral: peripheral, alreadyConnected: true))
+            add(.info, "Déjà connectée au système : \(name)")
+        }
+    }
+
     public func stopScan() {
+        scanRequested = false
         central?.stopScan()
         isScanning = false
+    }
+
+    /// Identifiant de la dernière imprimante connectée (si `remembersPrinter`).
+    public var rememberedPrinterID: UUID? {
+        UserDefaults.standard.string(forKey: Self.rememberedKey).flatMap(UUID.init(uuidString:))
+    }
+
+    public func forgetPrinter() {
+        UserDefaults.standard.removeObject(forKey: Self.rememberedKey)
+    }
+
+    /// Se reconnecte à l'imprimante mémorisée si le Bluetooth est prêt. Vrai si une connexion est lancée.
+    @discardableResult
+    public func reconnectRemembered() -> Bool {
+        guard remembersPrinter, connectedID == nil, let central, central.state == .poweredOn,
+              let id = rememberedPrinterID,
+              let known = central.retrievePeripherals(withIdentifiers: [id]).first else { return false }
+        userDisconnected = false
+        peripheral = known
+        connectedID = known.identifier
+        connectedName = known.name ?? "Imprimante"
+        add(.info, "Reconnexion à \(connectedName ?? "l'imprimante")…")
+        central.connect(known)
+        return true
     }
 
     public func connect(_ device: FoundDevice) {
         stopScan()
         userDisconnected = false
+        if remembersPrinter { UserDefaults.standard.set(device.id.uuidString, forKey: Self.rememberedKey) }
         peripheral = device.peripheral
         connectedID = device.id
         connectedName = device.name
@@ -132,6 +183,7 @@ public final class PrinterBLE: NSObject {
     }
 
     private func resetConnection() {
+        finishPrint(false)
         keepAliveTask?.cancel()
         keepAliveTask = nil
         peripheral = nil
@@ -176,6 +228,25 @@ public final class PrinterBLE: NSObject {
             quiet: false)
     }
 
+    /// Imprime et attend la fin : vrai si l'imprimante a tout reçu (réponse « OK », ou envoi complet sans coupure).
+    /// Faux si aucune imprimante n'est prête ou si la liaison coupe en route : l'envoi est alors à refaire.
+    public func print(_ bitmap: Bitmap, settings: JobSettings) async -> Bool {
+        guard printWaiter == nil else { return false } // une impression à la fois
+        printBitmap(bitmap, settings: settings)
+        guard isPrinting else { return false }
+        return await withCheckedContinuation { continuation in
+            printWaiter = continuation
+        }
+    }
+
+    private func finishPrint(_ ok: Bool) {
+        printFallback?.cancel()
+        printFallback = nil
+        guard let waiter = printWaiter else { return }
+        printWaiter = nil
+        waiter.resume(returning: ok)
+    }
+
     /// Fait sortir le papier (fin d'un bandeau continu).
     public func feedPaper(dots: UInt8 = 80) {
         _ = enqueue([
@@ -188,6 +259,7 @@ public final class PrinterBLE: NSObject {
 
     /// Vide la file d'envoi (impression bloquée).
     public func cancelSending() {
+        finishPrint(false)
         queue.removeAll()
         awaitingAck = false
         isPrinting = false
@@ -269,6 +341,16 @@ public final class PrinterBLE: NSObject {
         sentBytes = 0
         progress = nil
         isSending = false
+        // Tout est parti : certaines imprimantes ne répondent pas « OK ». On laisse le temps à la tête
+        // de finir, puis on considère l'impression faite si la liaison n'a pas coupé entre-temps.
+        if printWaiter != nil, printFallback == nil {
+            printFallback = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(4))
+                guard !Task.isCancelled else { return }
+                self.isPrinting = false
+                self.finishPrint(true)
+            }
+        }
     }
 
     /// Une question discrète toutes les 30 s : affiche la batterie à jour et garde la liaison active.
@@ -292,6 +374,7 @@ public final class PrinterBLE: NSObject {
         // Fin d'impression : « OK » ou 0xAA.
         if isPrinting, bytes.first == 0xAA || Hex.readable(bytes).hasPrefix("OK") {
             isPrinting = false
+            if !isSending { finishPrint(true) }
             lastResponse = "Impression terminée"
             add(.received, "Impression terminée (\(Hex.string(bytes)))")
             return
@@ -424,6 +507,9 @@ extension PrinterBLE: @preconcurrency CBCentralManagerDelegate {
         default: break
         }
         if !bluetoothOn { isScanning = false }
+        if bluetoothOn {
+            if !reconnectRemembered(), scanRequested { startScan() }
+        }
     }
 
     public func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,

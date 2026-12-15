@@ -2,12 +2,12 @@ import { submitText, type Font, type Mark, type Size } from '../api'
 import type { App } from '../app'
 import { clock, h, icon, spaced, tape } from '../dom'
 import * as icons from '../icons'
-import { handleSendError, header, sendButton, tabs, ticketFoot } from './parts'
+import { handleSendError, ticketFoot, type Panel } from './parts'
 
 const fonts: { id: Font; label: string }[] = [
   { id: 'hand', label: 'Manuscrit' },
   { id: 'sans', label: 'Sans' },
-  { id: 'serif', label: 'Serif' },
+  { id: 'type', label: 'Machine' },
 ]
 const sizes: Size[] = ['M', 'L', 'XL']
 /** 1er toucher : entouré ; 2e : souligné ; 3e : rien. */
@@ -18,8 +18,8 @@ export function words(text: string): string[] {
   return text.split(/\s+/).filter(Boolean)
 }
 
-/** Écrire un message (maquette Web_Texte.dc.html). */
-export function textScreen(app: App) {
+/** Panneau « Écrire » (maquette Web_Texte.dc.html). `changed` prévient le bouton d'envoi. */
+export function textPanel(app: App, changed: () => void): Panel {
   const draft = app.text
   const name = app.party.my_name ?? ''
 
@@ -81,7 +81,7 @@ export function textScreen(app: App) {
     draft.value = textarea.value
     draft.style.marks = {} // les mots ont changé : les marques ne correspondent plus
     renderPreview()
-    send.update()
+    changed()
   })
 
   const presets = h('div', { class: 'presets', 'aria-label': 'Messages prêts' },
@@ -92,33 +92,15 @@ export function textScreen(app: App) {
         draft.style.marks = {}
         textarea.value = text
         renderPreview()
-        send.update()
+        changed()
       },
     }, text)))
-
-  const send = sendButton(app, () => draft.value.trim().length > 0, async () => {
-    try {
-      const text = draft.value.trim()
-      const style = { ...draft.style, marks: { ...draft.style.marks } }
-      const sent = await submitText(app.code, text, style)
-      app.nextAllowedAt = new Date(sent.next_allowed_at)
-      app.lastSent = { kind: 'text', text, style, at: new Date() }
-      draft.value = ''
-      draft.style.marks = {}
-      app.go('sent')
-    } catch (error) {
-      await handleSendError(app, error)
-    }
-  })
 
   renderChips()
   renderPreview()
   const clockTimer = window.setInterval(() => { time.textContent = clock() }, 15_000)
 
-  const screen = h('main', { class: 'screen screen-text' },
-    header({ guest: name }),
-    tabs(app, 'text'),
-    h('h1', { class: 'visually-hidden' }, 'Écrire un message'),
+  const el = h('section', { class: 'panel panel-text' },
     h('label', { for: 'message', class: 'field' }, h('span', { class: 'field-label' }, 'Ton message'), textarea),
     h('div', { class: 'ticket-wrap text-ticket' },
       tape('tape-ticket'),
@@ -126,8 +108,25 @@ export function textScreen(app: App) {
     h('p', { class: 'hint marker' }, 'touche un mot pour l’entourer ou le souligner'),
     h('div', { class: 'style-row' }, fontGroup, sizeGroup),
     app.party.presets.length ? presets : null,
-    h('div', { class: 'bottom' }, send.button),
-  ) as HTMLElement & { cleanup?: () => void }
-  screen.cleanup = () => { send.stop(); clearInterval(clockTimer) }
-  return screen
+  )
+
+  return {
+    el,
+    ready: () => draft.value.trim().length > 0,
+    async send() {
+      try {
+        const text = draft.value.trim()
+        const style = { ...draft.style, marks: { ...draft.style.marks } }
+        const sent = await submitText(app.code, text, style)
+        app.nextAllowedAt = new Date(sent.next_allowed_at)
+        app.lastSent = { kind: 'text', text, style, at: new Date() }
+        draft.value = ''
+        draft.style.marks = {}
+        app.go('sent')
+      } catch (error) {
+        await handleSendError(app, error)
+      }
+    },
+    cleanup: () => clearInterval(clockTimer),
+  }
 }

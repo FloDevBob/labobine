@@ -1,15 +1,21 @@
 import type { Layout, Party, TextStyle } from './api'
 
-export type Screen = 'code' | 'loading' | 'name' | 'text' | 'photo' | 'sent' | 'closed' | 'offline'
+/** Onglets de l'écran d'envoi. */
+export type Tab = 'text' | 'photo' | 'sticker'
+
+export type Screen = 'code' | 'loading' | 'name' | Tab | 'sent' | 'closed' | 'offline'
 
 /** Ce qui vient de partir, pour l'animation « Ça déroule ! ». */
 export type LastSent =
   | { kind: 'text'; text: string; style: TextStyle; at: Date }
   | { kind: 'photo'; url: string; layout: Layout; caption: string; at: Date }
+  | { kind: 'sticker'; sticker: string; caption: string; at: Date }
 
 export interface PhotoDraft {
   blob: Blob
   url: string
+  /** Largeur / hauteur : la photo garde son format, jamais recadrée. */
+  ratio: number
   /** Aperçu de la trame « Points », calculé à la demande. */
   pointsUrl?: string
 }
@@ -21,6 +27,7 @@ export interface App {
   /** Brouillon du texte, gardé quand on passe d'un onglet à l'autre. */
   text: { value: string; style: TextStyle }
   photo: { draft: PhotoDraft | null; layout: Layout; caption: string }
+  sticker: { id: string | null; caption: string }
   /** Prochain envoi autorisé par le serveur (délai minimum). */
   nextAllowedAt: Date
   lastSent: LastSent | null

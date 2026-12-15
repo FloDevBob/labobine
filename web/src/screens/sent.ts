@@ -1,6 +1,7 @@
 import { secondsToWait, type App, type LastSent } from '../app'
 import { clock, h, icon, reducedMotion, spaced } from '../dom'
 import * as icons from '../icons'
+import { stickerById } from '../stickers'
 import { header } from './parts'
 import { words } from './text'
 
@@ -40,9 +41,9 @@ export function sentScreen(app: App) {
   const ring = h('div', { class: 'cooldown' })
   ring.append(icon(`<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="rgba(34,32,28,.15)" stroke-width="4"/><circle class="ring" cx="20" cy="20" r="18" fill="none" stroke="#FF5B3A" stroke-width="4" stroke-linecap="round" stroke-dasharray="113" transform="rotate(-90 20 20)" style="animation-duration: ${total}s"/></svg>`), ringLabel)
   const again = h('button', { type: 'button', class: 'cta', onclick: () => app.go(sent?.kind ?? 'text') },
-    sent?.kind === 'photo' ? 'Encore une photo !' : 'Encore un ticket !')
-  const other = h('button', { type: 'button', class: 'link', onclick: () => app.go(sent?.kind === 'photo' ? 'text' : 'photo') },
-    sent?.kind === 'photo' ? 'Plutôt un mot' : 'Plutôt une photo')
+    sent?.kind === 'photo' ? 'Encore une photo !' : sent?.kind === 'sticker' ? 'Encore un sticker !' : 'Encore un ticket !')
+  const other = h('button', { type: 'button', class: 'link', onclick: () => app.go(sent?.kind === 'text' || !sent ? 'photo' : 'text') },
+    sent?.kind === 'text' || !sent ? 'Plutôt une photo' : 'Plutôt un mot')
 
   const update = () => {
     const wait = secondsToWait(app)
@@ -60,7 +61,9 @@ export function sentScreen(app: App) {
       h('h1', { class: 'sent-title' }, 'Ça déroule !'),
       h('p', { class: 'lead' }, sent?.kind === 'photo'
         ? 'Ta photo sort de la bobine dans un instant. File voir l’imprimante !'
-        : 'Ton message sort de la bobine en ce moment. File voir l’imprimante !')),
+        : sent?.kind === 'sticker'
+          ? 'Ton sticker sort de la bobine en ce moment. File voir l’imprimante !'
+          : 'Ton message sort de la bobine en ce moment. File voir l’imprimante !')),
     ring,
     h('div', { class: 'bottom stack' }, again, other),
   ) as HTMLElement & { cleanup?: () => void }
@@ -80,6 +83,12 @@ export function sentScreen(app: App) {
 }
 
 function miniContent(sent: LastSent): HTMLElement {
+  if (sent.kind === 'sticker') {
+    const sticker = stickerById(sent.sticker)
+    return h('span', { class: 'mini-sticker' },
+      sticker ? icon(sticker.svg) : null,
+      sent.caption ? h('span', { class: 'mini-sticker-caption' }, sent.caption) : null)
+  }
   if (sent.kind === 'photo') {
     return h('span', { class: 'mini-photo', 'data-layout': sent.layout },
       h('img', { src: sent.url, alt: '' }),

@@ -2,6 +2,7 @@
 # Prérequis : Xcode, XcodeGen (brew install xcodegen)
 
 PROJECT := PocketPrint.xcodeproj
+export DEVELOPER_DIR ?= /Applications/Xcode.app/Contents/Developer
 
 .PHONY: help setup project open build clean
 

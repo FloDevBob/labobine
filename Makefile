@@ -6,13 +6,16 @@
 export DEVELOPER_DIR ?= /Applications/Xcode.app/Contents/Developer
 KIT := Packages/BobineKit
 
-.PHONY: help test pocketprint db-start db-stop db-reset db-test web web-build clean
+.PHONY: stickers help test ios pocketprint db-start db-stop db-reset db-test web web-build clean
 
 help: ## Affiche cette aide
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
 
 test: ## Tests de BobineKit (octets du protocole, modèle, rendus)
 	cd $(KIT) && swift test
+
+ios: ## Génère et ouvre l'app iPhone La Bobine dans Xcode
+	$(MAKE) -C Apps/LaBobine-iOS open
 
 pocketprint: ## Génère et ouvre l'outil Mac PocketPrint
 	$(MAKE) -C Apps/PocketPrint-macOS open
@@ -40,3 +43,6 @@ web-build: ## Vérifie les types et construit le site (web/dist)
 clean: ## Supprime les fichiers générés
 	rm -rf $(KIT)/.build
 	$(MAKE) -C Apps/PocketPrint-macOS clean
+
+stickers: ## Convertit les stickers SVG du site en PNG pour l’impression
+	scripts/stickers.sh

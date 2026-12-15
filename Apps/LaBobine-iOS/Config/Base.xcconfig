@@ -1,0 +1,15 @@
+// Réglages communs à toutes les configurations.
+
+// Signature : équipe personnelle gratuite (installation depuis Xcode, valable 7 jours).
+// Renseignez LB_TEAM dans Config/Local.xcconfig (non versionné).
+LB_TEAM =
+LB_BUNDLE_ID = fr.flodevbob.labobine
+
+// Projet Supabase en ligne et site invités. Le double slash est coupé ($()) car « // » commence un commentaire.
+SUPABASE_URL = https:/$()/bzhtngvqcgkvwfgvqclu.supabase.co
+SITE_URL = https:/$()/flodevbob.github.io/labobine/
+// Clé « publishable » : publique par nature (jamais la clé secrète ici). Remplie dans Supabase.xcconfig.
+#include "Supabase.xcconfig"
+
+// Réglages propres à votre Mac (non versionnés), qui remplacent ceux ci-dessus.
+#include? "Local.xcconfig"

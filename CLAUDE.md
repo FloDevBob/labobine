@@ -22,9 +22,21 @@ Maquettes : copie locale du canevas Claude Design dans `docs/maquettes/` (une pa
 - `web/` : Vite + TypeScript, sans framework, `@supabase/supabase-js`. Aucun secret dans le dépôt (la clé « anon » Supabase est publique par nature ; la clé `service_role` ne doit jamais apparaître).
 - `make web` : site en local sur Supabase local (`web/.env.local`, non versionné). Écrans dans `web/src/screens/`, un fichier par écran ; DOM construit avec `h()` (`web/src/dom.ts`).
 - Polices hébergées avec le site (paquets Fontsource), pas de Google Fonts.
-- La trame « Points » de l'aperçu (`web/src/halftone.ts`) suit la règle de docs/PLAN.md § 5 ; `BobineRender` devra produire la même.
+- La trame « Points » de l'aperçu (`web/src/halftone.ts`) suit la règle de docs/PLAN.md § 5 ; `BobineRender/Halftone.swift` fait le même calcul : modifier les deux ensemble.
 - Les index des marques (`style.marks`) comptent les mots séparés par des espaces (`text.split(/\s+/)`), comme le fera l'iPhone.
 - Déploiement : `.github/workflows/site.yml` (variables de dépôt `SUPABASE_URL`, `SUPABASE_ANON_KEY`).
+
+## App iPhone
+- `Apps/LaBobine-iOS` (`make ios`) : SwiftUI, SDK `supabase-swift`. Adresse du projet et clé publishable dans `Config/Base.xcconfig` et `Config/Supabase.xcconfig` (publiques) ; équipe de signature dans `Config/Local.xcconfig` (non versionné).
+- Couleurs (mode clair et sombre) : encre `Palette.ink` seulement sur une couleur vive ; sur fond système, `.primary` / `.secondary` ; vert de mise en avant `Palette.accent` (adaptatif, aussi teinte globale de l'app).
+- `LiveParty` : temps réel + relecture toutes les 15 s, impression un envoi à la fois avec `PrinterBLE.print(_:settings: .ribbon)` (attend la fin) ; un envoi n'est marqué `printed` qu'une fois sorti, sinon il repasse `queued`.
+- Rendu (`TicketRender`) : reprend le CSS du site, agrandi au rapport des largeurs (texte 364/264, photo 364/270, QR 364/200) pour couper les lignes comme l'aperçu ; lignes équilibrées (`LaidText`, comme `text-wrap: balance`).
+- Polices (Manuscrit = Caveat, Sans = Bricolage, Machine = Courier Prime ; « serif » des anciens envois → Machine) : les WOFF2 du site (`web/node_modules/@fontsource*`) copiés dans `BobineRender/Resources/Fonts`, avec leurs licences (OFL ou Apache 2.0). Changer une police du site = recopier le fichier.
+- Composition en deux passes (`Scene`) : seules les photos sont tramées (Floyd–Steinberg), texte, traits, trame Points et QR sont seuillés.
+- Photos jamais recadrées : toute la largeur utile, hauteur selon leur format (site : le cadre s'anime à la nouvelle hauteur). Mises en page : full, comic, points, wanted (« polaroid » n'est plus proposé, imprimé comme full).
+- Stickers : un SVG par dessin dans `web/src/stickers/` (source unique), liste des ids aussi dans `private.sticker_ids()` ; `make stickers` en tire les PNG de `BobineRender/Resources/Stickers`. Imprimés sur un tiers de la bande, centrés, couleurs tramées.
+- Site : Écrire / Photo / Sticker sont trois panneaux d'un même écran (`screens/compose.ts`) qui glissent ; le bouton d'envoi reste fixe en bas.
+- Chaque ticket imprimé est gardé en PNG sur l'iPhone (`StripStore`, Application Support/Bandes/<soirée>) pour l'image de la bande ; « Terminer et effacer » supprime photos puis envois en ligne et ferme la soirée.
 
 ## Supabase
 - Migrations SQL dans `supabase/migrations`, RLS activée sur toutes les tables, accès invités uniquement via les fonctions RPC décrites dans le plan.

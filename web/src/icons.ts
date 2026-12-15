@@ -1,6 +1,6 @@
 // Icônes reprises des maquettes (docs/maquettes/Web_*.dc.html).
 
-export const logo = `<svg width="38" height="32" viewBox="0 0 48 40" fill="none" stroke="#1E1F24" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h33a4 6.5 0 0 1 0 13H7a4 6.5 0 0 1 0-13z" fill="#D4F24A"/><path d="M10 13h27v19l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5V13z" fill="#fff"/><path d="M15 20h17M15 25h11" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="40" cy="10.5" rx="4" ry="6.5" fill="#D4F24A"/><ellipse cx="40" cy="10.5" rx="2.6" ry="4.3" stroke="#FF5B3A" stroke-width="1.3"/><ellipse cx="40" cy="10.5" rx="1.1" ry="1.9" fill="#1E1F24"/></svg>`
+export const logo = `<svg width="38" height="32" viewBox="0 0 48 40" fill="none" stroke="#1E1F24" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h33a4 6.5 0 0 1 0 13H7a4 6.5 0 0 1 0-13z" fill="#D4F24A"/><path d="M10 13h27v19l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5l-2.25 2.5l-2.25-2.5V13z" fill="#fff"/><path d="M15 20h17M15 25h11" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="40" cy="10.5" rx="4" ry="6.5" fill="#FF5B3A"/><ellipse cx="40" cy="10.5" rx="1.1" ry="1.9" fill="#1E1F24"/></svg>`
 
 export const pen = `<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 16l2.5-.6L15 7l-2-2-8.4 8.5z"/></svg>`
 
@@ -36,9 +36,12 @@ function dots(): string {
   return `<svg width="26" height="22" viewBox="0 0 26 22" fill="#1E1F24" aria-hidden="true">${d}</svg>`
 }
 
-export const layouts: Record<'polaroid' | 'full' | 'comic' | 'points', string> = {
-  polaroid: `<svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="#1E1F24" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 2h12v16H7zM9 4h8v9H9zM10 1h6"/></svg>`,
+export const layouts: Record<'full' | 'comic' | 'points' | 'wanted', string> = {
   full: `<svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="#1E1F24" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 4a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zM5 21h10"/></svg>`,
   comic: `<svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="#1E1F24" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 2h22v18H2zM4 4h9v4H4zM15 12h7v5h-5l-2 2z"/></svg>`,
   points: dots(),
+  wanted: `<svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="#1E1F24" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 1h16v20H5zM8 3.5h10M9 6h8v8H9zM8 17h10M8 19h6"/></svg>`,
 }
+
+/** Onglet Sticker : petit visage. */
+export const smile = `<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M7.2 8.2v.4M12.8 8.2v.4M6.8 12q3.2 3 6.4 0"/></svg>`
