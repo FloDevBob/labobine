@@ -24,6 +24,7 @@ Maquettes : copie locale du canevas Claude Design dans `docs/maquettes/` (une pa
 - Polices hébergées avec le site (paquets Fontsource), pas de Google Fonts.
 - La trame « Points » de l'aperçu (`web/src/halftone.ts`) suit la règle de docs/PLAN.md § 5 ; `BobineRender/Halftone.swift` fait le même calcul : modifier les deux ensemble.
 - Les index des marques (`style.marks`) comptent les mots séparés par des espaces (`text.split(/\s+/)`), comme le fera l'iPhone.
+- Icône d'écran d'accueil (iOS, Dock du Mac, Android) : variante « contribution » de l'icône admin de l'app iPhone (même dessin, autre fond). Source `web/icons/contribution-1024.png`, `make web-icons` (couleur du fond dans `FOND` si elle change) ; le manifest n'a pas de `start_url` pour garder le `?e=CODE` de la page ajoutée.
 - Déploiement : `.github/workflows/site.yml` (variables de dépôt `SUPABASE_URL`, `SUPABASE_ANON_KEY`).
 
 ## App iPhone

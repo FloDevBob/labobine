@@ -6,7 +6,7 @@
 export DEVELOPER_DIR ?= /Applications/Xcode.app/Contents/Developer
 KIT := Packages/BobineKit
 
-.PHONY: stickers help test ios pocketprint db-start db-stop db-reset db-test web web-build clean
+.PHONY: stickers web-icons help test ios pocketprint db-start db-stop db-reset db-test web web-build clean
 
 help: ## Affiche cette aide
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
@@ -36,6 +36,9 @@ db-test: ## Tests de sécurité SQL (pgTAP)
 web: ## Site invités en local (http://localhost:5173/?e=NOEL-26), Supabase local démarré
 	@test -f web/.env.local || { echo "Créer web/.env.local depuis web/.env.example (clé : supabase status)"; exit 1; }
 	cd web && npm install --no-fund --no-audit && npm run dev
+
+web-icons: ## Tire les icônes d'écran d'accueil du site de web/icons/contribution-1024.png
+	scripts/web-icons.sh
 
 web-build: ## Vérifie les types et construit le site (web/dist)
 	cd web && npm run build
