@@ -48,16 +48,17 @@ enum NameCollection: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Ton : une première lecture innocente, le double sens arrive après (« Boule Fêlée ») ; jamais cru.
     private var cheeky: [String] {
         switch self {
         case .christmas: [
-            "Lutin de Sa Mère", "Ça Sent le Sapin", "Père Noël en Slip", "Mère Noël en Cuir",
-            "Dinde Bien Fourrée", "Chapon Frustré", "Sapin Qui Perd Ses Boules", "Boules Bien Accrochées",
-            "Lutin Pas Sage", "Renne Bourré au Vin Chaud", "Huître Ouverte à Tout", "Roi Mage en Gueule de Bois",
+            "Santon Pas Très Catholique", "Chapon Nostalgique", "Guirlande Allumée", "Bûche Bien Roulée",
+            "Papillote Vite Déballée", "Huître Peu Farouche", "Renne Qui Découche", "Mère Noël Enfin Seule",
+            "Clémentine Non Traitée", "Roi Mage Mal Accompagné", "Ange Un Peu Déchu", "Ça Sent le Sapin",
         ]
         case .yearRound: [
-            "Merguez Sans Complexe", "Tonton Gênant", "Ministre de l’Apéro", "Cubi de Rosé",
-            "Champion du Slow Collé", "Slip Kangourou", "Cousin Relou Assumé", "Gueule de Bois Précoce",
+            "Ministre de l’Apéro", "Tante à Héritage", "Témoin Peu Fiable", "Voisine Bien Renseignée",
+            "Célibataire par Intermittence", "Cousin par Erreur", "Champion du Slow", "Brebis Galante",
         ]
         }
     }
