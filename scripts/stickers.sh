@@ -1,6 +1,6 @@
 #!/bin/sh
 # Stickers : les dessins du site (web/src/stickers/*.svg) deviennent des PNG pour l'impression (BobineRender).
-# Rendu par Quick Look (moteur de Safari), 256 px de côté ; l'iPhone les réduit à 128 points et les trame.
+# Rendu par Quick Look (moteur de Safari), 256 px de côté ; l'iPhone les imprime à cette taille (256 points) et les trame.
 set -e
 cd "$(dirname "$0")/.."
 OUT=Packages/BobineKit/Sources/BobineRender/Resources/Stickers

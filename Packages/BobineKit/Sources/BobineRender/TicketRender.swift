@@ -240,8 +240,8 @@ public enum TicketRender {
 
     // MARK: Sticker
 
-    /// Largeur du sticker sur la bande : un tiers de la tête, centré.
-    static let stickerWidth = PrintHead.width / 3
+    /// Largeur du sticker sur la bande : deux tiers de la tête, centré (256 points, la taille des PNG : aucun agrandissement).
+    static let stickerWidth = PrintHead.width * 2 / 3
 
     /// Dessin d'un sticker (PNG tiré de web/src/stickers/*.svg par scripts/stickers.sh), ou nil s'il est inconnu.
     static func stickerImage(_ id: String) -> CGImage? {
@@ -251,7 +251,7 @@ public enum TicketRender {
         return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 
-    /// Sticker : le dessin sur un tiers de la largeur, centré, ses couleurs tramées ; petit mot au manuscrit dessous.
+    /// Sticker : le dessin sur deux tiers de la largeur, centré, ses couleurs tramées ; petit mot au manuscrit dessous.
     public static func sticker(_ id: String, caption: String?, footer: TicketFooter) -> Bitmap {
         let caption = caption?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         let side = CGFloat(stickerWidth)

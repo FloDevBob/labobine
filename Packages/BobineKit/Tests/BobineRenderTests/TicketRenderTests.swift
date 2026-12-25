@@ -77,10 +77,10 @@ struct TicketRenderTests {
         #expect(ticket.height > TicketRender.stickerWidth)
         #expect(ink(ticket) > 0.03)
         snapshot(ticket, "sticker")
-        // Le dessin est centré sur un tiers de la bande : rien d'imprimé sur les côtés à sa hauteur.
+        // Le dessin est centré sur deux tiers de la bande : rien d'imprimé sur les côtés à sa hauteur.
         let y = 18 + TicketRender.stickerWidth / 2
-        #expect(!(0 ..< 100).contains { ticket.isBlack(x: $0, y: y) })
-        #expect(!(284 ..< 384).contains { ticket.isBlack(x: $0, y: y) })
+        #expect(!(0 ..< 64).contains { ticket.isBlack(x: $0, y: y) })
+        #expect(!(320 ..< 384).contains { ticket.isBlack(x: $0, y: y) })
         let inconnu = TicketRender.sticker("licorne", caption: nil, footer: footer)
         #expect(inconnu.height > 50)
     }
