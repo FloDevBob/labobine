@@ -1,7 +1,7 @@
 import type { App, Tab } from '../app'
 import { h, icon, reducedMotion } from '../dom'
 import * as icons from '../icons'
-import { header, sendButton, type Panel } from './parts'
+import { actionBar, header, sendButton, type Panel } from './parts'
 import { photoPanel } from './photo'
 import { stickerPanel } from './sticker'
 import { textPanel } from './text'
@@ -78,7 +78,7 @@ export function composeScreen(app: App, initial: Tab) {
     h('h1', { class: 'visually-hidden' }, 'Envoyer dans la bobine'),
     nav,
     h('div', { class: 'viewport' }, track),
-    h('div', { class: 'send-bar' }, send.button),
+    actionBar(send.button),
   ) as HTMLElement & { cleanup?: () => void }
   screen.cleanup = () => {
     observer.disconnect()

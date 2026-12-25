@@ -87,7 +87,9 @@ struct TicketRenderTests {
 
     @Test func tousLesStickers() {
         for id in ["hourra", "mdr", "love", "wink", "dance", "dodo", "popper", "cheers", "disco", "dinde", "hat", "vinyl",
-                   "saucisse", "cornichon", "raclette", "flamant", "dalida", "moustache"] {
+                   "saucisse", "cornichon", "raclette", "flamant", "dalida", "moustache",
+                   "bobjoie", "bobsurprise", "bobrire", "bobrepue", "bobamour", "sapin", "renne", "bonhomme", "buche", "boule",
+                   "papillote", "flocon", "clementine", "huitre", "pull", "guirlande", "part"] {
             #expect(TicketRender.stickerImage(id) != nil, "sticker \(id) introuvable")
         }
     }

@@ -56,9 +56,10 @@ la-bobine/
 - L'organisateur se connecte une fois sur l'iPhone (lien magique par e-mail) : ses soirées lui appartiennent.
 
 ### Sécurité (RLS + fonctions)
-Les invités ne lisent ni n'écrivent les tables directement. Ils passent par trois fonctions RPC `security definer` :
+Les invités ne lisent ni n'écrivent les tables directement. Ils passent par quatre fonctions RPC `security definer` :
 - `join_party(code)` → nom de la soirée, noms encore libres, messages prêts, réglages utiles.
 - `claim_name(code, name)` → réserve un nom de façon atomique (refus s'il est déjà pris ; un invité = un nom).
+- `claim_custom_name(code, name)` → pseudo inventé par l'invité, refusé s'il existe déjà dans la soirée (accents et majuscules ignorés).
 - `submit(code, payload)` → vérifie que la soirée est ouverte, que l'invité a un nom, le délai minimum entre deux envois, la taille du texte ; insère l'envoi.
 
 Photos : bucket privé `photos`, chemin `party_id/uid/uuid.jpg`, envoi autorisé seulement dans son propre dossier, taille max 1,5 Mo. L'organisateur lit tout ce qui concerne ses soirées (politique sur `owner`).
@@ -71,7 +72,7 @@ Nettoyage : « Terminer et effacer » supprime envois, photos et noms côté ser
 
 ## 3. Site invités (`web/`)
 
-Écrans (cf. maquettes) : **Choisir son nom** → **Écrire** / **Photo** → **Ça déroule !**
+Écrans (cf. maquettes) : **Choisir son pseudo** (dans la liste ou « Autre… ») → **Écrire** / **Photo** → **Ça déroule !**
 - URL : `…/?e=NOEL-26` (le QR code imprimé y mène). Sans code : champ pour le saisir.
 - Écrire : police Manuscrit / Sans / Serif, taille M / L / XL, toucher un mot pour l'entourer puis le souligner, messages prêts.
 - Photo : prendre ou importer (`<input type="file" accept="image/*" capture>`), légende optionnelle, mise en page Polaroid / Pleine / BD / Points. L'aperçu est une approximation CSS ; le vrai rendu est fait par l'iPhone.
@@ -81,9 +82,9 @@ Nettoyage : « Terminer et effacer » supprime envois, photos et noms côté ser
 
 ## 4. App iPhone organisateur (`Apps/LaBobine-iOS`)
 
-- **Soirées** : liste, « Nouvelle soirée » (nom, code, noms incroyables, messages prêts, import par collage CSV / virgules / lignes, heure sur la bande, séparateur, validation avant impression désactivée par défaut, délai entre deux envois : 30 s par défaut).
+- **Soirées** : liste, « Nouvelle soirée » (nom, code, collection de pseudos, messages prêts, import par collage CSV / virgules / lignes, heure sur la bande, séparateur, validation avant impression désactivée par défaut, délai entre deux envois : 30 s par défaut).
 - **Ouvrir la soirée** → imprime le ticket QR (CoreImage `CIQRCodeGenerator`).
-- **En direct** : état imprimante + batterie, pause (les envois s'accumulent), file d'attente (retirer), déjà imprimés, réimprimer le QR, sortir le papier, message de l'hôte.
+- **En direct** : état imprimante + batterie, pause (les envois s'accumulent), file d'attente (aperçu, imprimer maintenant, retirer), pseudos de la soirée (ajouter, retirer), déjà imprimés, réimprimer le QR, sortir le papier, message de l'hôte.
 - **Impression** : un envoi à la fois, bandeau continu (pas d'avance entre deux envois), nom + heure + séparateur sous chaque envoi.
 - **Fin** : image de toute la bande (assemblage des rendus) à enregistrer ou partager, « Terminer et effacer la soirée en ligne ».
 - **iOS** : l'app reste au premier plan, `isIdleTimerDisabled = true`, iPhone branché. Reconnexion Bluetooth automatique.

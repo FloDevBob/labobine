@@ -16,6 +16,8 @@ struct LiveView: View {
     @State private var notice: String?
     @State private var askedForQR = false
     @State private var showStrip = false
+    @State private var showNames = false
+    @State private var previewed: Submission?
 
     var body: some View {
         Group {
@@ -53,6 +55,10 @@ struct LiveView: View {
             if let live { StripView(live: live) }
         }
         .sheet(isPresented: $showPrinter) { PrinterView() }
+        .sheet(isPresented: $showNames) { NamesView(party: party) }
+        .sheet(item: $previewed) { submission in
+            if let live { TicketPreviewView(live: live, submission: submission) }
+        }
         .alert("Message de l'hôte", isPresented: $writingHostMessage) {
             TextField("Votre message", text: $hostMessage)
             Button("Imprimer") {
@@ -117,8 +123,10 @@ struct LiveView: View {
                 }
                 ForEach(live.queue) { submission in
                     QueueRow(submission: submission, isPrinting: live.current?.id == submission.id,
-                             needsApproval: live.needsApproval(submission)) {
-                        live.approve(submission)
+                             isRequested: live.requested.contains(submission.id),
+                             waitsForHost: live.paused || live.needsApproval(submission),
+                             open: { previewed = submission }) {
+                        live.printNow(submission)
                     }
                     .swipeActions {
                         if live.current?.id != submission.id {
@@ -129,7 +137,7 @@ struct LiveView: View {
             } header: {
                 Text("File d'attente · \(live.queue.count)")
             } footer: {
-                if !live.queue.isEmpty { Text("Glisse vers la gauche pour retirer un envoi.") }
+                if !live.queue.isEmpty { Text("Touche un envoi pour voir son ticket. Glisse vers la gauche pour le retirer.") }
             }
 
             Section("Déjà imprimé · \(live.printed.count)") {
@@ -147,6 +155,14 @@ struct LiveView: View {
                     }
                     .font(.subheadline)
                 }
+            }
+
+            Section {
+                Button { showNames = true } label: {
+                    Label("Pseudos des invités", systemImage: "theatermasks")
+                }
+            } footer: {
+                Text("Voir ceux qui sont pris, en ajouter ou en retirer.")
             }
 
             Section {
@@ -241,10 +257,30 @@ struct LiveView: View {
 private struct QueueRow: View {
     let submission: Submission
     let isPrinting: Bool
-    let needsApproval: Bool
-    var approve: () -> Void
+    let isRequested: Bool
+    /// En pause ou à valider : l'envoi ne partira pas tout seul.
+    let waitsForHost: Bool
+    var open: () -> Void
+    var printNow: () -> Void
 
     var body: some View {
+        HStack(spacing: 12) {
+            Button(action: open) { summary }
+                .buttonStyle(.plain)
+                .accessibilityHint("Affiche l'aperçu du ticket")
+            if isPrinting {
+                ProgressView()
+            } else if isRequested {
+                Text("Va sortir").font(.subheadline).foregroundStyle(.secondary)
+            } else if waitsForHost {
+                Button("Imprimer", action: printNow)
+                    .buttonStyle(.bordered)
+                    .tint(Palette.accent)
+            }
+        }
+    }
+
+    private var summary: some View {
         HStack(spacing: 12) {
             Image(systemName: submission.kind == .photo ? "camera.fill" : submission.kind == .sticker ? "face.smiling" : "text.alignleft")
                 .frame(width: 38, height: 38)
@@ -259,15 +295,9 @@ private struct QueueRow: View {
                     .font(.subheadline)
                     .lineLimit(2)
             }
-            Spacer()
-            if isPrinting {
-                ProgressView()
-            } else if needsApproval {
-                Button("Imprimer", action: approve)
-                    .buttonStyle(.bordered)
-                    .tint(Palette.accent)
-            }
+            Spacer(minLength: 0)
         }
+        .contentShape(Rectangle())
     }
 }
 

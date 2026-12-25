@@ -8,7 +8,7 @@
 -- Pour « se connecter » : request.jwt.claims + set local role authenticated ; « reset role » revient à postgres.
 
 begin;
-select plan(47);
+select plan(60);
 
 insert into auth.users (instance_id, id, aud, role, is_anonymous, created_at, updated_at)
 values ('00000000-0000-0000-0000-000000000000', 'aaaaaaaa-0000-4000-a000-00000000000a', 'authenticated', 'authenticated', true, now(), now()),
@@ -123,11 +123,33 @@ select throws_ok($$ select public.submit('NOEL-26', '{"kind": "text", "text": "C
                  'P0001', 'no_name', 'Bob doit choisir un nom avant d''envoyer');
 select throws_ok($$ select public.claim_name('NOEL-26', 'Capitaine Raclette') $$, 'P0001', 'name_taken', 'Bob ne prend pas le nom d''Alice');
 select throws_ok($$ select public.claim_name('NOEL-26', 'Père Noël') $$, 'P0001', 'name_unknown', 'Nom hors liste');
+-- Pseudo libre : unique dans la soirée, quelle que soit l'écriture.
+select throws_ok($$ select public.claim_custom_name('NOEL-26', '  capitaine RACLETTE ! ') $$, 'P0001', 'name_taken',
+                 'Pseudo libre : celui d''Alice est refusé même écrit autrement');
+select throws_ok($$ select public.claim_custom_name('NOEL-26', ' x ') $$, 'P0001', 'name_invalid', 'Pseudo libre trop court');
+select throws_ok($$ select public.claim_custom_name('NOEL-26', repeat('a', 31)) $$, 'P0001', 'name_invalid', 'Pseudo libre trop long');
+select is(public.claim_custom_name('NOEL-26', '  Bûche   de Bob ') ->> 'name', 'Bûche de Bob', 'Bob invente son pseudo (espaces nettoyés)');
+select is(public.claim_custom_name('NOEL-26', 'buche de bob') ->> 'name', 'Bûche de Bob', 'Redemander le même : sans effet');
+select throws_ok($$ select public.claim_custom_name('NOEL-26', 'Encore Bob') $$, 'P0001', 'already_named', 'Pseudo libre : toujours un seul par invité');
+select is(jsonb_array_length(public.join_party('NOEL-26') -> 'names'), 13, 'Le pseudo de Bob rejoint la liste');
+select ok(public.submit('NOEL-26', '{"kind": "sticker", "sticker": "sapin"}') ? 'id', 'Sticker de Noël accepté');
 update public.party_names set claimed_by = 'bbbbbbbb-0000-4000-a000-00000000000b', claimed_at = now() where name = 'Capitaine Raclette';
 reset role;
 
 select is((select claimed_by from public.party_names where name = 'Capitaine Raclette'),
           'aaaaaaaa-0000-4000-a000-00000000000a'::uuid, 'Le UPDATE direct de Bob n''a rien volé');
+
+-- Carole : un pseudo libre qui tombe sur un nom proposé encore libre prend ce nom, sans doublon.
+insert into auth.users (instance_id, id, aud, role, is_anonymous, created_at, updated_at)
+values ('00000000-0000-0000-0000-000000000000', 'cccccccc-0000-4000-a000-00000000000c', 'authenticated', 'authenticated', true, now(), now());
+set local role anon;
+select throws_ok($$ select public.claim_custom_name('NOEL-26', 'Sans session') $$, '42501', null, 'Sans session : pas de pseudo libre');
+reset role;
+select set_config('request.jwt.claims', '{"sub": "cccccccc-0000-4000-a000-00000000000c", "role": "authenticated", "is_anonymous": true}', true);
+set local role authenticated;
+select throws_ok($$ select public.claim_custom_name('NOEL-26', 'BUCHE DE BOB') $$, 'P0001', 'name_taken', 'Le pseudo inventé par Bob est pris');
+select is(public.claim_custom_name('NOEL-26', 'docteur disco') ->> 'name', 'Docteur Disco', 'Nom proposé encore libre : pris tel quel');
+reset role;
 
 -- ---------------------------------------------------------------------------
 -- Hôte : voit ses envois, crée une soirée
@@ -139,6 +161,11 @@ select is((select count(*) from public.submissions where author = 'aaaaaaaa-0000
 select is((select style ->> 'size' from public.submissions where text = repeat('b', 41)), 'L',
           'Plus de 40 caractères : la taille XL est ramenée en L');
 select is((select count(*) from storage.objects where bucket_id = 'photos' and name like '%/aaaaaaaa-0000-4000-a000-00000000000a/%')::int, 1, 'L''hôte voit la photo d''Alice');
+select lives_ok($$ insert into public.party_names (party_id, name) values
+  ('00000000-0000-4000-b000-000000000026', 'mamie turbo'), ('00000000-0000-4000-b000-000000000026', 'Elfe Service') $$,
+  'L''hôte ajoute des noms en cours de soirée');
+select is((select count(*) from public.party_names where party_id = '00000000-0000-4000-b000-000000000026')::int, 14,
+          'Le doublon « mamie turbo » est ignoré, « Elfe Service » ajouté');
 select lives_ok($$ insert into public.parties (code, name) values ('ANNIV-27', 'Anniversaire') $$, 'L''hôte crée une soirée');
 reset role;
 

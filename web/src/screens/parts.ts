@@ -19,6 +19,11 @@ export function infoCard(): HTMLElement {
   )
 }
 
+/** Barre d'action : toujours visible en bas de l'écran, le contenu défile dessous (l'écran porte la classe `has-bar`). */
+export function actionBar(...actions: HTMLElement[]): HTMLElement {
+  return h('div', { class: 'send-bar' }, actions)
+}
+
 /** Un onglet de l'écran d'envoi (Écrire, Photo, Sticker). */
 export interface Panel {
   el: HTMLElement

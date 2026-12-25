@@ -10,7 +10,28 @@ export interface Sticker {
   svg: string
 }
 
-const groups: { title: string; items: [string, string][] }[] = [
+type Group = { title: string; items: [string, string][] }
+
+/** Du 1er décembre au 6 janvier, Noël passe devant ; le reste de l'année, il est en dernier. */
+const now = new Date()
+const christmas = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6)
+
+const christmasGroups: Group[] = [
+  {
+    title: 'Noël',
+    items: [['sapin', 'Sapin déplumé'], ['renne', 'Renne enrhumé'], ['bonhomme', 'Bonhomme fondu'],
+      ['buche', 'Bûche entamée'], ['boule', 'Boule fêlée'], ['papillote', 'Papillote éclatée'],
+      ['flocon', 'Flocon timide'], ['clementine', 'Clémentine flétrie'], ['huitre', 'Huître curieuse'],
+      ['pull', 'Pull qui gratte'], ['guirlande', 'Guirlande emmêlée'], ['part', 'Encore une part ?']],
+  },
+  {
+    title: 'La Bobine en fête',
+    items: [['bobjoie', 'Joyeuse'], ['bobsurprise', 'Surprise'], ['bobrire', 'Morte de rire'],
+      ['bobrepue', 'Repue de bûche'], ['bobamour', 'Sous le gui']],
+  },
+]
+
+const yearRound: Group[] = [
   {
     title: 'La mascotte',
     items: [['hourra', 'Hourra !'], ['mdr', 'Mdr'], ['love', 'Amoureuse'], ['wink', 'Clin d’œil'], ['dance', 'Ça danse'], ['dodo', 'KO']],
@@ -26,6 +47,8 @@ const groups: { title: string; items: [string, string][] }[] = [
       ['flamant', 'Bouée flamant rose'], ['dalida', 'Tatouage Dalida'], ['moustache', 'Moustache']],
   },
 ]
+
+const groups = christmas ? [...christmasGroups, ...yearRound] : [...yearRound, ...christmasGroups]
 
 /** SVG prêt à insérer : décoratif, le nom est porté par le bouton qui le contient. */
 function svgFor(id: string): string {

@@ -2,13 +2,15 @@ import BobineModel
 import BobinePrinter
 import SwiftUI
 
-/// Nouvelle soirée (maquette App_Nouvelle) : nom, code, noms incroyables, messages prêts, réglages d'impression.
+/// Nouvelle soirée (maquette App_Nouvelle) : nom, code, pseudos, messages prêts, réglages d'impression.
 struct NewPartyView: View {
     var onCreated: (Party) -> Void
 
     @Environment(Backend.self) private var backend
     @Environment(\.dismiss) private var dismiss
-    @State private var draft = PartyDraft(names: Array(NameSuggestions.all.prefix(12)), presets: NameSuggestions.presets)
+    @State private var draft = PartyDraft(names: NameCollection.suggested().names(cheeky: true), presets: MessageSuggestions.presets)
+    @State private var collection = NameCollection.suggested()
+    @State private var cheeky = true
     @State private var codeEdited = false
     @State private var newName = ""
     @State private var newPreset = ""
@@ -57,6 +59,13 @@ struct NewPartyView: View {
                 }
 
                 Section {
+                    Picker("Collection", selection: $collection) {
+                        ForEach(NameCollection.allCases) { Text($0.label).tag($0) }
+                    }
+                    Toggle(isOn: $cheeky) {
+                        Text("Un brin transgressif")
+                        Text("À couper s'il y a des enfants")
+                    }
                     FlowLayout(spacing: 8) {
                         ForEach(Array(draft.names.enumerated()), id: \.element) { index, name in
                             NameChip(label: name, index: index) {
@@ -66,28 +75,28 @@ struct NewPartyView: View {
                     }
                     .padding(.vertical, 4)
                     HStack {
-                        TextField("Ajouter un nom", text: $newName)
+                        TextField("Ajouter un pseudo", text: $newName)
                             .focused($focus, equals: .newName)
                             .onSubmit(addName)
                             .submitLabel(.done)
                         Button("Ajouter", action: addName).disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                     Button { importing = .names } label: {
-                        Label("Coller une liste de noms", systemImage: "doc.on.clipboard")
+                        Label("Coller une liste de pseudos", systemImage: "doc.on.clipboard")
                     }
                 } header: {
                     HStack {
-                        Text("Noms incroyables · \(draft.names.count)")
+                        Text("Pseudos · \(draft.names.count)")
                         Spacer()
-                        Menu("Suggestions") {
-                            Button("Ajouter des suggestions") { addSuggestions() }
+                        Menu("Modifier") {
+                            Button("Remettre toute la collection") { applyCollection() }
                             Button("Tout effacer", role: .destructive) { draft.names.removeAll() }
                         }
                         .font(.subheadline)
                         .textCase(nil)
                     }
                 } footer: {
-                    Text("Chaque invité en choisit un. Un nom pris n'est plus proposé aux autres.")
+                    Text("Chaque invité en choisit un ou invente le sien. Un pseudo déjà pris ne peut pas resservir dans la même soirée.")
                 }
 
                 Section {
@@ -165,11 +174,13 @@ struct NewPartyView: View {
             .sheet(item: $importing) { kind in
                 ImportView(kind: kind, existing: kind == .names ? draft.names : draft.presets) { items, replace in
                     switch kind {
-                    case .names: draft.names = replace ? items : draft.names + items
+                    case .names: addNames(items, replacing: replace)
                     case .messages: draft.presets = replace ? items : draft.presets + items
                     }
                 }
             }
+            .onChange(of: collection) { applyCollection() }
+            .onChange(of: cheeky) { applyCheeky() }
             .onAppear { focus = .name }
         }
         .interactiveDismissDisabled(saving)
@@ -182,9 +193,7 @@ struct NewPartyView: View {
     private func addName() {
         let name = newName.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty else { return }
-        if !draft.names.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
-            draft.names.append(String(name.prefix(40)))
-        }
+        addNames([String(name.prefix(40))])
         newName = ""
         focus = .newName
     }
@@ -197,9 +206,27 @@ struct NewPartyView: View {
         focus = .newPreset
     }
 
-    private func addSuggestions() {
-        let known = Set(draft.names.map { $0.lowercased() })
-        draft.names += NameSuggestions.all.filter { !known.contains($0.lowercased()) }.prefix(8)
+    /// Ajoute les pseudos absents, sans doublon (accents et majuscules ignorés).
+    private func addNames(_ names: [String], replacing: Bool = false) {
+        if replacing { draft.names.removeAll() }
+        var known = Set(draft.names.map(NameKey.of))
+        draft.names += names.filter { known.insert(NameKey.of($0)).inserted }
+    }
+
+    /// Change de collection en gardant les pseudos ajoutés à la main.
+    private func applyCollection() {
+        let own = draft.names.filter { !NameCollection.everything.contains($0) }
+        addNames(own + collection.names(cheeky: cheeky), replacing: true)
+    }
+
+    /// Ajoute ou retire seulement les pseudos transgressifs : ceux que l'hôte a déjà retirés ne reviennent pas.
+    private func applyCheeky() {
+        let bold = Set(collection.names(cheeky: true)).subtracting(collection.names(cheeky: false))
+        if cheeky {
+            addNames(collection.names(cheeky: true).filter(bold.contains))
+        } else {
+            draft.names.removeAll(where: bold.contains)
+        }
     }
 
     private func create() {

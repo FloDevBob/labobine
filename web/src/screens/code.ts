@@ -1,6 +1,6 @@
 import { h, icon } from '../dom'
 import * as icons from '../icons'
-import { header, infoCard } from './parts'
+import { actionBar, header, infoCard } from './parts'
 
 /** Sans `?e=` dans l'adresse : l'invité tape le code imprimé sur le ticket QR. */
 export function codeScreen(options: { onCode: (code: string) => void; toast: (message: string) => void; initial?: string }) {
@@ -13,7 +13,7 @@ export function codeScreen(options: { onCode: (code: string) => void; toast: (me
     h('label', { for: 'code', class: 'field' },
       h('span', { class: 'field-label' }, 'Code de la soirée'),
       input),
-    h('button', { type: 'submit', class: 'cta' }, 'Entrer', icon(icons.arrow)),
+    actionBar(h('button', { type: 'submit', class: 'cta' }, 'Entrer', icon(icons.arrow))),
   )
   form.addEventListener('submit', (event) => {
     event.preventDefault()
@@ -26,7 +26,7 @@ export function codeScreen(options: { onCode: (code: string) => void; toast: (me
     options.onCode(code)
   })
 
-  return h('main', { class: 'screen' },
+  return h('main', { class: 'screen has-bar' },
     header({ party: 'Bienvenue' }),
     infoCard(),
     h('div', { class: 'intro' },

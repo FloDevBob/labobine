@@ -68,8 +68,9 @@ h1:focus { outline: none; }
   overflow-x: clip;
 }
 .screen-name { gap: 20px; }
-.bottom { margin-top: auto; padding-top: 8px; }
-.bottom.stack { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+/* Place laissée sous le contenu pour la barre d'action fixe (une ou deux actions). */
+.has-bar { padding-bottom: calc(124px + env(safe-area-inset-bottom)); }
+.has-bar-2 { padding-bottom: calc(178px + env(safe-area-inset-bottom)); }
 
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .brand { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-size: 20px; letter-spacing: -0.02em; white-space: nowrap; flex: none; }
@@ -167,9 +168,11 @@ h1:focus { outline: none; }
 .toast {
   position: fixed;
   left: 50%;
-  bottom: max(20px, env(safe-area-inset-bottom));
+  /* Au-dessus de la barre d'action : le bouton reste visible. */
+  bottom: calc(100px + env(safe-area-inset-bottom));
   width: min(390px, calc(100% - 32px));
-  transform: translate(-50%, 140%);
+  transform: translate(-50%, calc(100% + 120px + env(safe-area-inset-bottom)));
+  visibility: hidden;
   padding: 12px 16px;
   background: var(--ink);
   color: var(--paper);
@@ -178,11 +181,11 @@ h1:focus { outline: none; }
   font-weight: 600;
   line-height: 1.35;
   box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .5);
-  transition: transform .25s;
+  transition: transform .25s, visibility .25s;
   z-index: 50;
 }
 .toast:empty { display: none; }
-.toast.visible { transform: translate(-50%, 0); }
+.toast.visible { transform: translate(-50%, 0); visibility: visible; }
 
 /* Champs */
 .field {
@@ -237,6 +240,14 @@ h1:focus { outline: none; }
 .name-label { font-family: var(--type); font-size: 15px; line-height: 1.2; }
 .name-card:disabled .name-label { text-decoration: line-through; }
 .taken { font-family: var(--hand); font-weight: 700; font-size: 17px; }
+
+/* « Autre… » : le pseudo inventé par l'invité. */
+.name-other { border: 2px dashed var(--ink); }
+.name-other input { font-family: var(--type); font-size: 17px; }
+.name-other.chosen { background: #F3FBD0; border-style: solid; box-shadow: 0 4px 0 var(--ink); }
+.name-other.refused { background: var(--paper); border-color: var(--coral); }
+.field-hint { font-size: 14px; font-weight: 600; }
+.field-hint:empty { display: none; }
 
 /* ---------------------------------------------------------------- onglets */
 
@@ -525,7 +536,8 @@ h1:focus { outline: none; }
   background: linear-gradient(rgba(231, 235, 241, 0), var(--grid) 38%);
   pointer-events: none;
 }
-.send-bar .cta { width: 100%; pointer-events: auto; }
+.send-bar > * { width: 100%; pointer-events: auto; }
+.send-bar .link { margin-top: 10px; }
 
 /* Sticker */
 .sticker-ticket { width: min(300px, 100%); transform: rotate(1deg); }

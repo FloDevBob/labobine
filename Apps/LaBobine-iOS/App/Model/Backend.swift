@@ -83,7 +83,7 @@ final class Backend {
         } catch let error as PostgrestError where error.code == "23505" {
             throw BackendError.codeTaken
         }
-        try await replaceNames(draft.names, party: party.id)
+        try await addNames(draft.names, party: party.id)
         try await replacePresets(draft.presets, party: party.id)
         return party
     }
@@ -108,8 +108,14 @@ final class Backend {
         return rows.map(\.text)
     }
 
-    /// Ajoute les noms absents (les noms déjà pris par un invité sont gardés).
-    func replaceNames(_ names: [String], party: UUID) async throws {
+    /// Retire un pseudo encore libre (sans effet si un invité vient de le prendre).
+    func removeFreeName(_ name: String, party: UUID) async throws {
+        try await client.from("party_names").delete().eq("party_id", value: party).eq("name", value: name)
+            .is("claimed_by", value: nil).execute()
+    }
+
+    /// Ajoute les noms absents ; ceux qui existent déjà, même écrits autrement, sont ignorés par la base.
+    func addNames(_ names: [String], party: UUID) async throws {
         let rows = names.map { NameRow(partyID: party, name: $0, claimedBy: nil) }
         guard !rows.isEmpty else { return }
         try await client.from("party_names").upsert(rows, onConflict: "party_id,name", ignoreDuplicates: true).execute()

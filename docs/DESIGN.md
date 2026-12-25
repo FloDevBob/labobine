@@ -35,7 +35,7 @@ Destructif dans l'app (« Retirer », « Effacer la soirée ») : rouge système
 Rouleau de ticket vu de face (rouleau citron, tranche avec cercle corail et trou noir), bande de papier à moitié déroulée qui pend, bord inférieur cranté. Version noir et blanc sur le ticket QR.
 
 ## Libellés
-- Choisir son nom : « C'est moi, en piste ! »
+- Choisir son pseudo : « J'assume ce pseudo »
 - Envoyer : « Hop, dans la bobine ! » (icône : demi-ticket cranté)
 - Après envoi : titre « Ça déroule ! », bouton « Encore un ticket ! »
 - Carte d'accueil : « C'est quoi, La Bobine ? — Une petite imprimante tourne dans la soirée : tes mots et tes photos sortent sur un long ruban de papier. À la fin, on déroule tout et on relit la soirée ! »

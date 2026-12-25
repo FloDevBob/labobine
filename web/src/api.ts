@@ -1,7 +1,7 @@
 import { createClient, type PostgrestError } from '@supabase/supabase-js'
 
 // Accès à Supabase pour les invités : une session anonyme (gardée par le navigateur),
-// puis uniquement les trois fonctions RPC (voir supabase/migrations/…_guest_rpc.sql).
+// puis uniquement les fonctions RPC (voir supabase/migrations/…_guest_rpc.sql).
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -57,10 +57,11 @@ const messages: Record<string, string> = {
   party_not_found: 'Ce code ne correspond à aucune soirée. Vérifie-le sur le ticket.',
   party_closed: 'La soirée est terminée : la bobine est déjà enroulée !',
   not_signed_in: 'Session perdue. Recharge la page.',
-  name_unknown: 'Ce nom ne fait pas partie de la liste.',
-  name_taken: 'Trop tard, quelqu’un vient de prendre ce nom ! Choisis-en un autre.',
-  already_named: 'Tu as déjà un nom pour cette soirée.',
-  no_name: 'Choisis d’abord ton nom de scène.',
+  name_unknown: 'Ce pseudo ne fait pas partie de la liste.',
+  name_taken: 'Trop tard, quelqu’un vient de prendre ce pseudo ! Choisis-en un autre.',
+  name_invalid: 'Ton pseudo doit faire entre 2 et 30 caractères.',
+  already_named: 'Tu as déjà un pseudo pour cette soirée.',
+  no_name: 'Choisis d’abord ton pseudo.',
   too_soon: 'Doucement ! Attends un peu avant le prochain envoi.',
   invalid_payload: 'Cet envoi n’a pas pu être accepté.',
   offline: 'Pas de réseau pour l’instant. Vérifie ta connexion et réessaie.',
@@ -104,6 +105,10 @@ export const joinParty = (code: string) => rpc<Party>('join_party', { p_code: co
 
 export const claimName = (code: string, name: string) =>
   rpc<{ name: string }>('claim_name', { p_code: code, p_name: name })
+
+/** Pseudo inventé par l'invité ; refusé (`name_taken`) s'il est déjà pris dans la soirée, même écrit autrement. */
+export const claimCustomName = (code: string, name: string) =>
+  rpc<{ name: string }>('claim_custom_name', { p_code: code, p_name: name })
 
 export const submitText = (code: string, text: string, style: TextStyle) =>
   rpc<Sent>('submit', { p_code: code, p_payload: { kind: 'text', text, style } })

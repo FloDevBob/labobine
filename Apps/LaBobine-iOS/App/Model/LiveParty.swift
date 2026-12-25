@@ -21,6 +21,9 @@ final class LiveParty {
     /// Envois validés par l'hôte (si « Valider avant impression » est activé).
     private(set) var approved: Set<UUID> = []
 
+    /// Envois demandés par l'hôte (« Imprimer maintenant ») : ils passent devant, même en pause.
+    private(set) var requested: Set<UUID> = []
+
     @ObservationIgnored private let backend: Backend
     @ObservationIgnored private let printer: PrinterBLE
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
@@ -114,12 +117,20 @@ final class LiveParty {
         try? await backend.update(party)
     }
 
-    func approve(_ submission: Submission) {
+    /// Sort dès que l'imprimante est libre, avant les autres, sans lever la pause. Vaut aussi validation.
+    func printNow(_ submission: Submission) {
         approved.insert(submission.id)
+        requested.insert(submission.id)
+    }
+
+    /// Le ticket tel qu'il sortira (même rendu que l'impression) ; rien n'est imprimé.
+    func previewTicket(_ submission: Submission) async -> CGImage? {
+        await render(submission).flatMap { Raster.preview($0) }
     }
 
     func remove(_ submission: Submission) async {
         submissions.removeAll { $0.id == submission.id }
+        requested.remove(submission.id)
         try? await backend.setStatus(.removed, submission: submission.id)
     }
 
@@ -176,8 +187,9 @@ final class LiveParty {
     // MARK: Impression
 
     private func printNextIfPossible() async {
-        guard !paused, party.status != .closed, current == nil, printer.isReady, !printer.isSending else { return }
-        guard let next = queue.first(where: { !needsApproval($0) }) else { return }
+        guard party.status != .closed, current == nil, printer.isReady, !printer.isSending else { return }
+        guard let next = queue.first(where: { requested.contains($0.id) })
+            ?? (paused ? nil : queue.first { !needsApproval($0) }) else { return }
         current = next
         defer { current = nil }
         mark(next.id, .printing)
@@ -193,6 +205,7 @@ final class LiveParty {
         let ok = await printAndKeep(ticket)
         if ok {
             mark(next.id, .printed)
+            requested.remove(next.id)
             try? await backend.setStatus(.printed, submission: next.id)
         } else {
             // Liaison coupée en route : on le réimprimera après la reconnexion.

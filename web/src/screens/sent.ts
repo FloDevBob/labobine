@@ -2,7 +2,7 @@ import { secondsToWait, type App, type LastSent } from '../app'
 import { clock, h, icon, reducedMotion, spaced } from '../dom'
 import * as icons from '../icons'
 import { stickerById } from '../stickers'
-import { header } from './parts'
+import { actionBar, header } from './parts'
 import { words } from './text'
 
 /**
@@ -53,7 +53,7 @@ export function sentScreen(app: App) {
   update()
   const timer = window.setInterval(update, 1000)
 
-  const screen = h('main', { class: 'screen screen-sent' },
+  const screen = h('main', { class: 'screen screen-sent has-bar has-bar-2' },
     confetti,
     header({ guest: name }),
     printer,
@@ -65,7 +65,7 @@ export function sentScreen(app: App) {
           ? 'Ton sticker sort de la bobine en ce moment. File voir l’imprimante !'
           : 'Ton message sort de la bobine en ce moment. File voir l’imprimante !')),
     ring,
-    h('div', { class: 'bottom stack' }, again, other),
+    actionBar(again, other),
   ) as HTMLElement & { cleanup?: () => void }
 
   // La hauteur de sortie dépend de la longueur du ticket : mesurée une fois affiché.
