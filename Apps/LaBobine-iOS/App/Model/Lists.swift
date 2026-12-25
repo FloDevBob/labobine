@@ -26,9 +26,6 @@ enum NameCollection: String, CaseIterable, Identifiable {
     private var base: [String] {
         switch self {
         case .christmas: [
-            "Sapin Méchant", "Dinde Rancunière", "Bûche Périmée", "Huître Dépressive",
-            "Boule Fêlée", "Guirlande au Bout du Rouleau", "Marron Glacial", "Chaussette Orpheline",
-            "Santon Viré de la Crèche", "Bonhomme de Neige en Sursis", "Foie Gras Végan", "Père Fouettard Retraité",
             "Elfe Service", "Hotte Dog", "Hotte Couture", "Chapon Rouge",
             "Pain d’Épices Girls", "Sucre d’Orge et Préjugés", "Renne des Neiges", "Renne-Claude",
             "Jean-Bûche", "Bûche Lightyear", "Sapin de Mie", "Gui Mauve",
@@ -52,6 +49,9 @@ enum NameCollection: String, CaseIterable, Identifiable {
     private var cheeky: [String] {
         switch self {
         case .christmas: [
+            "Sapin Méchant", "Dinde Rancunière", "Bûche Périmée", "Huître Dépressive",
+            "Boule Fêlée", "Guirlande au Bout du Rouleau", "Marron Glacial", "Chaussette Orpheline",
+            "Santon Viré de la Crèche", "Bonhomme de Neige en Sursis", "Foie Gras Végan", "Père Fouettard Retraité",
             "Santon Pas Très Catholique", "Chapon Nostalgique", "Guirlande Allumée", "Bûche Bien Roulée",
             "Papillote Vite Déballée", "Huître Peu Farouche", "Renne Qui Découche", "Mère Noël Enfin Seule",
             "Clémentine Non Traitée", "Roi Mage Mal Accompagné", "Ange Un Peu Déchu", "Ça Sent le Sapin",
