@@ -117,6 +117,11 @@ final class LiveParty {
         try? await backend.update(party)
     }
 
+    func setSeparator(_ separator: Separator) async {
+        party.settings.separator = separator
+        try? await backend.update(party)
+    }
+
     /// Sort dès que l'imprimante est libre, avant les autres, sans lever la pause. Vaut aussi validation.
     func printNow(_ submission: Submission) {
         approved.insert(submission.id)

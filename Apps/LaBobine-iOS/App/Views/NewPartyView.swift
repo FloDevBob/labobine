@@ -129,10 +129,7 @@ struct NewPartyView: View {
                         Text(draft.settings.requireValidation ? "Tu valides chaque envoi" : "Désactivé : tout s'imprime direct")
                     }
                     Picker("Séparateur", selection: $draft.settings.separator) {
-                        Text("Étoiles").tag(Separator.stars)
-                        Text("Tirets").tag(Separator.dashes)
-                        Text("Ciseaux").tag(Separator.scissors)
-                        Text("Aucun").tag(Separator.none)
+                        ForEach(Separator.allCases, id: \.self) { Text($0.label).tag($0) }
                     }
                     Stepper(value: $draft.settings.minDelaySeconds, in: 0 ... 120, step: 10) {
                         Text("Un envoi par invité toutes les")
@@ -242,6 +239,17 @@ struct NewPartyView: View {
                 self.error = (error as? LocalizedError)?.errorDescription ?? "La soirée n'a pas pu être créée. Vérifie ta connexion et réessaie."
             }
             saving = false
+        }
+    }
+}
+
+extension Separator {
+    var label: String {
+        switch self {
+        case .scissors: "Ciseaux"
+        case .dashes: "Tirets"
+        case .stars: "Étoiles"
+        case .none: "Aucun"
         }
     }
 }

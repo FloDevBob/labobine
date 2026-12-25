@@ -170,6 +170,12 @@ struct LiveView: View {
                     get: { live.party.settings.requireValidation },
                     set: { on in Task { await live.setRequireValidation(on) } }
                 ))
+                Picker("Séparateur", selection: Binding(
+                    get: { live.party.settings.separator },
+                    set: { separator in Task { await live.setSeparator(separator) } }
+                )) {
+                    ForEach(Separator.allCases, id: \.self) { Text($0.label).tag($0) }
+                }
                 LabeledContent("Un envoi par invité", value: live.party.settings.minDelaySeconds == 0
                     ? "sans limite" : "toutes les \(live.party.settings.minDelaySeconds) s")
             }

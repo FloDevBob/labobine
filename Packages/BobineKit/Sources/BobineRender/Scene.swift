@@ -86,9 +86,22 @@ struct Block {
     static func space(_ height: CGFloat) -> Block { Block(height: height) }
 }
 
+extension Bitmap {
+    /// Retire les lignes blanches du haut et du bas, en gardant `margin` lignes : les tickets s'enchaînent sans grand blanc.
+    func tightened(margin: Int = 6, top trimTop: Bool = true) -> Bitmap {
+        let rowBytes = widthBytes
+        func isBlank(_ row: Int) -> Bool { data[row * rowBytes ..< (row + 1) * rowBytes].allSatisfy { $0 == 0 } }
+        guard let first = (0 ..< height).first(where: { !isBlank($0) }),
+              let last = (0 ..< height).last(where: { !isBlank($0) }) else { return self }
+        let top = trimTop ? max(0, first - margin) : 0, bottom = min(height - 1, last + margin)
+        return Bitmap(width: width, height: bottom - top + 1, data: Array(data[top * rowBytes ..< (bottom + 1) * rowBytes]))
+    }
+}
+
 enum Scene {
-    /// Empile les blocs et produit l'image 1 bit.
-    static func render(_ blocks: [Block], width: Int = PrintHead.width) -> Bitmap {
+    /// Empile les blocs et produit l'image 1 bit, sans blanc perdu en haut ni en bas (bandeau continu).
+    /// `trimTop: false` pour les photos : un bord très clair (ciel, neige) fait partie de l'image.
+    static func render(_ blocks: [Block], width: Int = PrintHead.width, trimTop: Bool = true) -> Bitmap {
         let height = max(1, Int(ceil(blocks.reduce(0) { $0 + $1.height })))
         return render(width: width, height: height) { pen in
             var y: CGFloat = 0
@@ -97,6 +110,7 @@ enum Scene {
                 y += block.height
             }
         }
+        .tightened(top: trimTop)
     }
 
     static func render(width: Int, height: Int, draw: (Pen) -> Void) -> Bitmap {

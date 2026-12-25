@@ -74,11 +74,10 @@ struct TicketRenderTests {
     @Test func sticker() {
         let ticket = TicketRender.sticker("saucisse", caption: "Ça va ?", footer: footer)
         #expect(ticket.width == 384)
-        #expect(ticket.height > TicketRender.stickerWidth)
         #expect(ink(ticket) > 0.03)
         snapshot(ticket, "sticker")
         // Le dessin est centré sur deux tiers de la bande : rien d'imprimé sur les côtés à sa hauteur.
-        let y = 18 + TicketRender.stickerWidth / 2
+        let y = 60
         #expect(!(0 ..< 64).contains { ticket.isBlack(x: $0, y: y) })
         #expect(!(320 ..< 384).contains { ticket.isBlack(x: $0, y: y) })
         let inconnu = TicketRender.sticker("licorne", caption: nil, footer: footer)
@@ -151,6 +150,24 @@ struct TicketRenderTests {
         let ticket = TicketRender.text("Cool", style: TextStyle(font: .sans, size: .M), footer: TicketFooter(name: "Docteur Disco", time: "22:46", separator: separator))
         snapshot(ticket, "separateur-\(separator.rawValue)")
         #expect(ticket.width == 384)
+    }
+
+    /// Bandeau continu : jamais plus de 3 mm (24 lignes) de blanc d'affilée, quel que soit l'envoi.
+    @Test func ticketsResserres() throws {
+        let foot = TicketFooter(name: "Mamie Turbo", time: "22:46", separator: .scissors)
+        let strip = try #require(TicketRender.strip([
+            TicketRender.text("Santé à tous !", footer: foot),
+            TicketRender.sticker("saucisse", caption: "Ça va ?", footer: foot),
+            TicketRender.sticker("bonhomme", caption: nil, footer: foot),
+            TicketRender.text("Qui a fini le fromage ?", style: TextStyle(font: .sans, size: .M), footer: foot),
+        ]))
+        snapshot(strip, "bande")
+        var run = 0, longest = 0
+        for y in 0 ..< strip.height {
+            run = (0 ..< strip.width).contains { strip.isBlack(x: $0, y: y) } ? 0 : run + 1
+            longest = max(longest, run)
+        }
+        #expect(longest <= 24, "blanc de \(longest) lignes")
     }
 
     @Test func bande() throws {

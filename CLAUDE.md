@@ -49,5 +49,5 @@ Maquettes : copie locale du canevas Claude Design dans `docs/maquettes/` (une pa
 
 ## Règles du projet
 - Ne jamais envoyer à l'imprimante plus vite que le réglage « Normale » sans test.
-- Bandeau continu : pas d'avance papier ni de marque de fin entre deux envois.
+- Bandeau continu : pas d'avance papier ni de marque de fin entre deux envois ; blancs du haut et du bas rognés au rendu (`Bitmap.tightened`, dans `Scene.render`), séparateur « ciseaux » par défaut.
 - Contrastes AA : texte encre sur les couleurs vives.

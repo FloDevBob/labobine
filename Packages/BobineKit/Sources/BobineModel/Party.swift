@@ -18,7 +18,7 @@ public struct Party: Codable, Sendable, Identifiable, Hashable {
         /// Validation par l'hôte avant impression (désactivée par défaut).
         public var requireValidation: Bool
 
-        public init(minDelaySeconds: Int = 30, showTime: Bool = true, separator: Separator = .stars, requireValidation: Bool = false) {
+        public init(minDelaySeconds: Int = 30, showTime: Bool = true, separator: Separator = .scissors, requireValidation: Bool = false) {
             self.minDelaySeconds = minDelaySeconds
             self.showTime = showTime
             self.separator = separator
@@ -61,5 +61,5 @@ public struct Party: Codable, Sendable, Identifiable, Hashable {
 
 /// Séparateur imprimé entre deux envois.
 public enum Separator: String, Codable, Sendable, CaseIterable {
-    case stars, dashes, scissors, none
+    case scissors, dashes, stars, none
 }

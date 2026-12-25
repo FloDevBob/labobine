@@ -91,7 +91,7 @@ public enum TicketRender {
                 }
             }
         }
-        return Scene.render([.space(18), body, .space(16)] + footerBlocks(footer))
+        return Scene.render([.space(ribbonGap), body, .space(10)] + footerBlocks(footer))
     }
 
     /// Version M3 conservée pour les appels existants : taille seule, police manuscrite.
@@ -111,7 +111,7 @@ public enum TicketRender {
         case .points: points(image, caption: caption)
         case .wanted: wanted(image, caption: caption)
         }
-        return Scene.render(blocks + [.space(16)] + footerBlocks(footer))
+        return Scene.render(blocks + [.space(10)] + footerBlocks(footer), trimTop: false)
     }
 
     /// Photo ordinaire à la largeur `width` : niveaux de gris, `contrast(1.15)` comme l'aperçu, tramée à l'impression.
@@ -125,7 +125,7 @@ public enum TicketRender {
     static func full(_ image: CGImage, caption: String?) -> [Block] {
         let s = photoScale
         let photo = plainPhoto(image, width: Int(inner))
-        var blocks = [Block.space(18), Block(height: photo.height) { pen, y in
+        var blocks = [Block.space(ribbonGap), Block(height: photo.height) { pen, y in
             let rect = CGRect(x: margin, y: y, width: inner, height: photo.height)
             let shape = Shapes.rect(rect, radius: 18 * s)
             pen.fill(shape, gray: pen.paper)
@@ -155,7 +155,7 @@ public enum TicketRender {
         let boxSpec = TextSpec(font: BobineFont.bangers.ctFont(size: (15 * s).rounded()), lineHeight: 1.15, tracking: 0.04, balance: false)
         let boxText = LaidText("PENDANT CE TEMPS…", spec: boxSpec, maxWidth: inner)
 
-        var blocks = [Block.space(18), Block(height: outerHeight) { pen, y in
+        var blocks = [Block.space(ribbonGap), Block(height: outerHeight) { pen, y in
             let frame = CGRect(x: margin, y: y, width: inner, height: outerHeight)
             pen.rotated(-0.6, around: CGPoint(x: frame.midX, y: frame.midY)) {
                 pen.fill(Shapes.rect(frame), gray: pen.ink)
@@ -198,7 +198,7 @@ public enum TicketRender {
         let dots = Halftone.render(gray.pixels, width: width, height: gray.height)
         let photo = Scene.grayImage(dots, width: width, height: gray.height)
         let height = CGFloat(gray.height)
-        var blocks = [Block.space(18), Block(height: height) { pen, y in
+        var blocks = [Block.space(ribbonGap), Block(height: height) { pen, y in
             let rect = CGRect(x: margin, y: y, width: inner, height: height)
             let shape = Shapes.rect(rect, radius: 6 * s)
             if let photo {
@@ -222,7 +222,7 @@ public enum TicketRender {
         let outerHeight = photo.height + border * 2
         let title = LaidText("RECHERCHÉ·E", spec: TextSpec(font: BobineFont.specialElite.ctFont(size: (30 * s).rounded()), lineHeight: 1,
                                                           tracking: 0.06, centered: true, balance: false), maxWidth: inner)
-        var blocks = [Block.space(18), textBlock(title), .space((10 * s).rounded()), Block(height: outerHeight) { pen, y in
+        var blocks = [Block.space(ribbonGap), textBlock(title), .space((10 * s).rounded()), Block(height: outerHeight) { pen, y in
             let frame = CGRect(x: margin, y: y, width: inner, height: outerHeight)
             pen.fill(Shapes.rect(frame), gray: pen.ink)
             let picture = frame.insetBy(dx: border, dy: border)
@@ -251,14 +251,30 @@ public enum TicketRender {
         return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 
+    /// Retire les lignes vides en haut et en bas du dessin : pas de papier perdu autour d'un sticker tout en largeur.
+    static func croppedVertically(_ art: CGImage) -> CGImage {
+        let width = art.width, height = art.height
+        // Sur papier blanc : que le fond du PNG soit transparent ou blanc, seules les lignes dessinées comptent.
+        var gray = [UInt8](repeating: 255, count: width * height)
+        gray.withUnsafeMutableBytes { buffer in
+            let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            context?.draw(art, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        func hasInk(_ row: Int) -> Bool { gray[row * width ..< (row + 1) * width].contains { $0 < 240 } }
+        guard let top = (0 ..< height).first(where: hasInk), let bottom = (0 ..< height).last(where: hasInk) else { return art }
+        return art.cropping(to: CGRect(x: 0, y: top, width: width, height: bottom - top + 1)) ?? art
+    }
+
     /// Sticker : le dessin sur deux tiers de la largeur, centré, ses couleurs tramées ; petit mot au manuscrit dessous.
     public static func sticker(_ id: String, caption: String?, footer: TicketFooter) -> Bitmap {
         let caption = caption?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         let side = CGFloat(stickerWidth)
-        var blocks: [Block] = [.space(18)]
-        if let art = stickerImage(id) {
-            blocks.append(Block(height: side) { pen, y in
-                let rect = CGRect(x: ((CGFloat(width) - side) / 2).rounded(), y: y, width: side, height: side)
+        var blocks: [Block] = [.space(ribbonGap)]
+        if let art = stickerImage(id).map(croppedVertically) {
+            let height = (side * CGFloat(art.height) / CGFloat(art.width)).rounded()
+            blocks.append(Block(height: height) { pen, y in
+                let rect = CGRect(x: ((CGFloat(width) - side) / 2).rounded(), y: y, width: side, height: height)
                 // Le PNG a un fond transparent : papier dessous, puis le dessin, tramé comme une photo.
                 pen.fill(Shapes.rect(rect), gray: pen.paper)
                 pen.image(art, in: rect, dither: true)
@@ -272,7 +288,7 @@ public enum TicketRender {
             let spec = TextSpec(font: BobineFont.caveat.ctFont(size: (24 * textScale).rounded()), centered: true)
             blocks += [.space(8), textBlock(LaidText(caption, spec: spec, maxWidth: inner))]
         }
-        return Scene.render(blocks + [.space(16)] + footerBlocks(footer))
+        return Scene.render(blocks + [.space(10)] + footerBlocks(footer))
     }
 
     // MARK: Mot de l'hôte
@@ -281,7 +297,7 @@ public enum TicketRender {
     public static func hostMessage(_ text: String, separator: Separator) -> Bitmap {
         let title = LaidText("MOT DE L'HÔTE", spec: TextSpec(font: BobineFont.specialElite.ctFont(size: 20), tracking: 0.3, centered: true), maxWidth: inner)
         let body = LaidText(text, spec: TextSpec(font: BobineFont.caveat.ctFont(size: (34 * textScale).rounded()), centered: true), maxWidth: inner)
-        return Scene.render([.space(18), textBlock(title), .space(8), textBlock(body), .space(8)] + separatorBlocks(separator))
+        return Scene.render([.space(ribbonGap), textBlock(title), .space(8), textBlock(body), .space(8)] + separatorBlocks(separator))
     }
 
     // MARK: Ticket QR
@@ -339,6 +355,9 @@ public enum TicketRender {
 
     // MARK: Pied et séparateur
 
+    /// Blanc laissé en tête d'un ticket, après le séparateur du précédent.
+    static let ribbonGap: CGFloat = 6
+
     /// `— Nom` et l'heure en Special Elite, sous un filet pointillé (`.ticket-foot`), puis le séparateur.
     static func footerBlocks(_ footer: TicketFooter) -> [Block] {
         let font = BobineFont.specialElite.ctFont(size: 18)
@@ -357,7 +376,7 @@ public enum TicketRender {
     }
 
     static func separatorBlocks(_ separator: Separator) -> [Block] {
-        let height: CGFloat = 52
+        let height: CGFloat = 34
         switch separator {
         case .none:
             return [.space(36)]
