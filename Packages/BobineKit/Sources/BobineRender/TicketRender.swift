@@ -37,18 +37,33 @@ public enum TicketRender {
     /// Ticket QR : la maquette fait 200 px de large (232 − 2 × 16).
     static let qrScale = inner / 200
 
+    /// Plus petite taille imprimée : en dessous, même en gras, le texte est difficile à lire sur le papier thermique.
+    static let minSize: CGFloat = 24
+
+    /// Police de tous les petits textes (pied, légendes, ticket QR) : grasse, et jamais plus petite que `minSize`.
+    static func label(_ size: CGFloat) -> CTFont {
+        BobineFont.bricolage.ctFont(size: max(minSize, size.rounded()))
+    }
+
+    /// Style « courrier » des pseudos, de l'heure et de certaines légendes : Courier Prime gras, épaissie,
+    /// à la place de Special Elite dont les traits se perdaient à l'impression.
+    static func typed(_ size: CGFloat, lineHeight: CGFloat = 1.2, tracking: CGFloat = 0, centered: Bool = false, balance: Bool = true) -> TextSpec {
+        TextSpec(font: BobineFont.courier.ctFont(size: max(minSize, size.rounded())), lineHeight: lineHeight, tracking: tracking,
+                 centered: centered, balance: balance, thicken: BobineFont.courier.thickening)
+    }
+
     // MARK: Texte
 
     /// Taille en px sur le site (`.ticket-text[data-font][data-size]`).
     static func cssSize(_ font: TextStyle.Font, _ size: TextStyle.Size) -> CGFloat {
         switch (font, size) {
-        case (.hand, .M): 26
+        case (.hand, .M): 30
         case (.hand, .L): 34
         case (.hand, .XL): 80
-        case (.sans, .M): 19
+        case (.sans, .M): 21
         case (.sans, .L): 25
         case (.sans, .XL): 54
-        case (.type, .M): 20
+        case (.type, .M): 22
         case (.type, .L): 26
         case (.type, .XL): 56
         }
@@ -59,12 +74,12 @@ public enum TicketRender {
         let lineHeight: CGFloat = style.size == .XL ? 1.05 : 1.2
         switch style.font {
         case .hand:
-            return TextSpec(font: BobineFont.caveat.ctFont(size: size), lineHeight: lineHeight, wordPadding: 2 * textScale)
+            return TextSpec(font: BobineFont.caveat.ctFont(size: size), lineHeight: lineHeight, wordPadding: 2 * textScale, thicken: BobineFont.caveat.thickening)
         case .sans:
             return TextSpec(font: BobineFont.bricolage.ctFont(size: size), lineHeight: lineHeight, tracking: -0.01,
                             wordPadding: 2 * textScale, uppercase: true)
         case .type:
-            return TextSpec(font: BobineFont.courier.ctFont(size: size), lineHeight: lineHeight, wordPadding: 2 * textScale)
+            return TextSpec(font: BobineFont.courier.ctFont(size: size), lineHeight: lineHeight, wordPadding: 2 * textScale, thicken: BobineFont.courier.thickening)
         }
     }
 
@@ -152,7 +167,7 @@ public enum TicketRender {
         let photo = Scene.grayImage(pixels, width: innerWidth, height: gray.height)
         let outerHeight = CGFloat(gray.height) + border * 2
 
-        let boxSpec = TextSpec(font: BobineFont.bangers.ctFont(size: (15 * s).rounded()), lineHeight: 1.15, tracking: 0.04, balance: false)
+        let boxSpec = TextSpec(font: BobineFont.bangers.ctFont(size: (19 * s).rounded()), lineHeight: 1.15, tracking: 0.04, balance: false)
         let boxText = LaidText("PENDANT CE TEMPS…", spec: boxSpec, maxWidth: inner)
 
         var blocks = [Block.space(ribbonGap), Block(height: outerHeight) { pen, y in
@@ -207,7 +222,7 @@ public enum TicketRender {
             }
         }]
         if let caption {
-            let spec = TextSpec(font: BobineFont.specialElite.ctFont(size: (16 * s).rounded()), lineHeight: 1.25, centered: true)
+            let spec = typed(20 * s, centered: true)
             blocks += [.space((10 * s).rounded()), textBlock(LaidText(caption, spec: spec, maxWidth: inner))]
         }
         return blocks
@@ -221,7 +236,7 @@ public enum TicketRender {
         let photo = plainPhoto(image, width: Int(inner - border * 2))
         let outerHeight = photo.height + border * 2
         let title = LaidText("RECHERCHÉ·E", spec: TextSpec(font: BobineFont.specialElite.ctFont(size: (30 * s).rounded()), lineHeight: 1,
-                                                          tracking: 0.06, centered: true, balance: false), maxWidth: inner)
+                                                          tracking: 0.06, centered: true, balance: false, thicken: 1.2), maxWidth: inner)
         var blocks = [Block.space(ribbonGap), textBlock(title), .space((10 * s).rounded()), Block(height: outerHeight) { pen, y in
             let frame = CGRect(x: margin, y: y, width: inner, height: outerHeight)
             pen.fill(Shapes.rect(frame), gray: pen.ink)
@@ -230,10 +245,10 @@ public enum TicketRender {
             if let image = photo.image { pen.image(image, in: picture, dither: true) }
         }]
         if let caption {
-            let spec = TextSpec(font: BobineFont.specialElite.ctFont(size: (16 * s).rounded()), lineHeight: 1.25, centered: true)
+            let spec = typed(20 * s, centered: true)
             blocks += [.space((8 * s).rounded()), textBlock(LaidText("pour : \(caption)", spec: spec, maxWidth: inner))]
         }
-        let reward = TextSpec(font: BobineFont.bricolage.ctFont(size: (13 * s).rounded()), lineHeight: 1.2, uppercase: true, centered: true)
+        let reward = TextSpec(font: label(17 * s), lineHeight: 1.2, uppercase: true, centered: true)
         blocks += [.space((6 * s).rounded()), textBlock(LaidText("Récompense : une part de gâteau", spec: reward, maxWidth: inner))]
         return blocks
     }
@@ -281,11 +296,11 @@ public enum TicketRender {
             })
         } else {
             // Sticker inconnu de cette version de l'app : on imprime au moins son nom.
-            let spec = TextSpec(font: BobineFont.specialElite.ctFont(size: 24), centered: true)
+            let spec = TextSpec(font: label(24), centered: true)
             blocks.append(textBlock(LaidText("[sticker \(id)]", spec: spec, maxWidth: inner)))
         }
         if let caption {
-            let spec = TextSpec(font: BobineFont.caveat.ctFont(size: (24 * textScale).rounded()), centered: true)
+            let spec = TextSpec(font: BobineFont.caveat.ctFont(size: (30 * textScale).rounded()), centered: true, thicken: BobineFont.caveat.thickening)
             blocks += [.space(8), textBlock(LaidText(caption, spec: spec, maxWidth: inner))]
         }
         return Scene.render(blocks + [.space(10)] + footerBlocks(footer))
@@ -295,9 +310,65 @@ public enum TicketRender {
 
     /// Mot de l'hôte, imprimé directement depuis l'app (pas d'envoi en base).
     public static func hostMessage(_ text: String, separator: Separator) -> Bitmap {
-        let title = LaidText("MOT DE L'HÔTE", spec: TextSpec(font: BobineFont.specialElite.ctFont(size: 20), tracking: 0.3, centered: true), maxWidth: inner)
-        let body = LaidText(text, spec: TextSpec(font: BobineFont.caveat.ctFont(size: (34 * textScale).rounded()), centered: true), maxWidth: inner)
+        let title = LaidText("MOT DE L'HÔTE", spec: typed(27, tracking: 0.12, centered: true), maxWidth: inner)
+        let body = LaidText(text, spec: TextSpec(font: BobineFont.caveat.ctFont(size: (34 * textScale).rounded()), centered: true, thicken: BobineFont.caveat.thickening), maxWidth: inner)
         return Scene.render([.space(ribbonGap), textBlock(title), .space(8), textBlock(body), .space(8)] + separatorBlocks(separator))
+    }
+
+    // MARK: Ticket d'essai
+
+    /// Ticket à lancer depuis l'écran Imprimante : les vrais styles des envois, une échelle de tailles en gras
+    /// (pour trouver la limite de lisibilité), un dégradé tramé comme une photo, puis le pied habituel.
+    public static func sampleTicket(footer: TicketFooter) -> Bitmap {
+        func line(_ text: String, _ spec: TextSpec) -> Block { textBlock(LaidText(text, spec: spec, maxWidth: inner)) }
+        func title(_ text: String) -> Block { line(text, TextSpec(font: label(28), tracking: 0.08, centered: true)) }
+
+        var blocks: [Block] = [.space(ribbonGap), line("LA BOBINE", TextSpec(font: label(52), lineHeight: 1, tracking: -0.03, centered: true)),
+                               .space(8), title("TICKET D'ESSAI"), .space(14)]
+        let samples: [(String, TextStyle)] = [
+            ("Manuscrit M, joyeux Noël à tous !", TextStyle(font: .hand, size: .M)),
+            ("Manuscrit L, vive la bûche !", TextStyle(font: .hand, size: .L)),
+            ("Sans M, encore du fromage", TextStyle(font: .sans, size: .M)),
+            ("Sans L, à table !", TextStyle(font: .sans, size: .L)),
+            ("Machine M, œuf, forêt, 1234", TextStyle(font: .type, size: .M)),
+            ("Machine L, santé !", TextStyle(font: .type, size: .L)),
+        ]
+        blocks += [line("Légende courrier, la dinde était un peu sèche", typed(20 * photoScale, centered: true)), .space(8)]
+        for (text, style) in samples { blocks += [line(text, textSpec(style)), .space(8)] }
+
+        blocks += [.space(6), title("TAILLES EN GRAS"), .space(6)]
+        for size in [16, 18, 20, 23, 26, 30] as [CGFloat] {
+            // Sans passer par `label` : on veut justement voir ce que donnent les tailles trop petites.
+            blocks.append(line("\(Int(size)) : Boule Fêlée, 22:41", TextSpec(font: BobineFont.bricolage.ctFont(size: size), balance: false)))
+        }
+
+        blocks += [.space(12), Block(height: 48) { pen, y in
+            let steps = 256
+            let ramp = (0 ..< steps).map { UInt8($0) }
+            guard let image = Scene.grayImage(ramp, width: steps, height: 1) else { return }
+            pen.image(image, in: CGRect(x: margin, y: y, width: inner, height: 48), dither: true)
+        }, .space(12)]
+        return Scene.render(blocks + footerBlocks(footer))
+    }
+
+    /// Courte bande identique pour comparer des réglages de l'imprimante : texte, traits de 1 à 4 points, aplat noir.
+    public static func settingSample(_ name: String) -> Bitmap {
+        let title = LaidText(name, spec: TextSpec(font: label(28), balance: false), maxWidth: inner)
+        let hand = LaidText("Vive la bûche !", spec: textSpec(TextStyle(font: .hand, size: .M)), maxWidth: inner)
+        let courier = LaidText("— Boule Fêlée 22:41", spec: typed(26, balance: false), maxWidth: inner)
+        let bars = Block(height: 44) { pen, y in
+            var x = margin
+            for thickness in 1 ... 4 {
+                for _ in 0 ..< 6 {
+                    pen.fill(Shapes.rect(CGRect(x: x, y: y, width: CGFloat(thickness), height: 40)), gray: pen.ink)
+                    x += CGFloat(thickness) + 5
+                }
+                x += 8
+            }
+            pen.fill(Shapes.rect(CGRect(x: x, y: y, width: CGFloat(width) - margin - x, height: 40)), gray: pen.ink)
+        }
+        return Scene.render([.space(ribbonGap), textBlock(title), textBlock(hand), textBlock(courier), .space(6), bars, .space(8)]
+            + separatorBlocks(.dashes))
     }
 
     // MARK: Ticket QR
@@ -307,31 +378,38 @@ public enum TicketRender {
         guard let qr = qrImage(url.absoluteString, size: 260) else { return nil }
         let s = qrScale
         let gap = (12 * s).rounded()
-        let typewriter = { (size: CGFloat) in BobineFont.specialElite.ctFont(size: (size * s).rounded()) }
-        let stars = LaidText("* * * * * * * *", spec: TextSpec(font: typewriter(11), tracking: 0.3, centered: true), maxWidth: inner)
+        let stars = LaidText("* * * * * * * *", spec: TextSpec(font: BobineFont.specialElite.ctFont(size: (11 * s).rounded()), tracking: 0.3, centered: true, thicken: BobineFont.specialElite.thickening), maxWidth: inner)
         let brand = LaidText("LA BOBINE", spec: TextSpec(font: BobineFont.bricolage.ctFont(size: (30 * s).rounded()), lineHeight: 1,
                                                          tracking: -0.03, centered: true), maxWidth: inner)
-        let name = LaidText(partyName, spec: TextSpec(font: typewriter(14), centered: true), maxWidth: inner)
+        let name = LaidText(partyName, spec: typed(16 * s, centered: true), maxWidth: inner)
         let pitch = LaidText("Scanne-moi, envoie tes mots et tes photos : ils s'impriment ici.",
-                             spec: TextSpec(font: BobineFont.bricolage.ctFont(size: (13 * s).rounded(), weight: 500), lineHeight: 1.3, centered: true),
+                             spec: TextSpec(font: label(14 * s), lineHeight: 1.3, centered: true),
                              maxWidth: inner)
-        let codeText = LaidText(code, spec: TextSpec(font: typewriter(22), tracking: 0.12, balance: false), maxWidth: inner)
-        let site = LaidText(siteLabel, spec: TextSpec(font: typewriter(10), centered: true), maxWidth: inner)
+        let site = LaidText(siteLabel, spec: TextSpec(font: label(12.5 * s), centered: true), maxWidth: inner)
 
         let qrSide = CGFloat(qr.width)
         let qrBlock = Block(height: qrSide) { pen, y in
             pen.image(qr, in: CGRect(x: ((CGFloat(width) - qrSide) / 2).rounded(), y: y, width: qrSide, height: qrSide),
                       dither: false, smooth: false)
         }
-        // Code encadré : bord 2 px, marge 4 × 10 px.
-        let line = (2 * s).rounded()
-        let padX = 10 * s
+        // Code encadré.
+        // Trait de 6 points : une longue ligne horizontale plus fine sort presque blanche au milieu.
+        let line: CGFloat = 6
+        let padX = 6 * s
         let padY = 4 * s
-        let codeBox = CGSize(width: codeText.usedWidth + (padX + line) * 2, height: codeText.height + (padY + line) * 2)
+        // Le plus gros possible sans que le cadre dépasse la largeur imprimable.
+        var codeSize = (26 * s).rounded()
+        var codeText = LaidText(code, spec: typed(codeSize, tracking: 0.08, balance: false), maxWidth: .greatestFiniteMagnitude)
+        while codeText.usedWidth + (padX + line) * 2 > inner, codeSize > minSize {
+            codeSize -= 1
+            codeText = LaidText(code, spec: typed(codeSize, tracking: 0.08, balance: false), maxWidth: .greatestFiniteMagnitude)
+        }
+        let codeLaid = codeText
+        let codeBox = CGSize(width: codeLaid.usedWidth + (padX + line) * 2, height: codeLaid.height + (padY + line) * 2)
         let codeBlock = Block(height: codeBox.height) { pen, y in
             let box = CGRect(x: ((CGFloat(width) - codeBox.width) / 2).rounded(), y: y, width: codeBox.width, height: codeBox.height)
             pen.stroke(Shapes.rect(box.insetBy(dx: line / 2, dy: line / 2)), width: line)
-            pen.text(codeText, at: CGPoint(x: box.minX + line + padX, y: box.minY + line + padY))
+            pen.text(codeLaid, at: CGPoint(x: box.minX + line + padX, y: box.minY + line + padY))
         }
 
         return Scene.render([
@@ -358,15 +436,20 @@ public enum TicketRender {
     /// Blanc laissé en tête d'un ticket, après le séparateur du précédent.
     static let ribbonGap: CGFloat = 6
 
-    /// `— Nom` et l'heure en Special Elite, sous un filet pointillé (`.ticket-foot`), puis le séparateur.
+    /// `— Nom` et l'heure en style « courrier » gras, sous un filet pointillé (`.ticket-foot`), puis le séparateur.
     static func footerBlocks(_ footer: TicketFooter) -> [Block] {
-        let font = BobineFont.specialElite.ctFont(size: 18)
-        let time = footer.time.map { LaidText($0, spec: TextSpec(font: font, balance: false), maxWidth: inner) }
-        let nameWidth = inner - (time.map { $0.usedWidth + 12 } ?? 0)
-        let name = LaidText("— \(footer.name)", spec: TextSpec(font: font, balance: false), maxWidth: nameWidth)
+        // 29 points ; un pseudo trop long pour une ligne descend à la taille minimale avant de passer sur deux lignes.
+        func lay(_ size: CGFloat) -> (name: LaidText, time: LaidText?) {
+            let spec = typed(size, balance: false)
+            let time = footer.time.map { LaidText($0, spec: spec, maxWidth: inner) }
+            let nameWidth = inner - (time.map { $0.usedWidth + 12 } ?? 0)
+            return (LaidText("— \(footer.name)", spec: spec, maxWidth: nameWidth), time)
+        }
+        var (name, time) = lay(29)
+        for size in [27, minSize] as [CGFloat] where name.lines.count > 1 { (name, time) = lay(size) }
         let block = Block(height: 12 + name.height) { pen, y in
             pen.stroke(Shapes.line(from: CGPoint(x: margin, y: y + 1), to: CGPoint(x: CGFloat(width) - margin, y: y + 1)),
-                       width: 2, dash: [5, 4])
+                       width: 4, dash: [9, 6])
             pen.text(name, at: CGPoint(x: margin, y: y + 12))
             if let time {
                 pen.text(time, at: CGPoint(x: CGFloat(width) - margin - time.usedWidth, y: y + 12))
@@ -381,7 +464,7 @@ public enum TicketRender {
         case .none:
             return [.space(36)]
         case .stars:
-            let stars = LaidText("* * * * * * * *", spec: TextSpec(font: BobineFont.specialElite.ctFont(size: 20), tracking: 0.3, centered: true),
+            let stars = LaidText("* * * * * * * *", spec: TextSpec(font: BobineFont.specialElite.ctFont(size: 20), tracking: 0.3, centered: true, thicken: BobineFont.specialElite.thickening),
                                  maxWidth: inner)
             return [Block(height: height) { pen, y in
                 pen.text(stars, at: CGPoint(x: margin, y: y + (height - stars.height) / 2))
@@ -389,17 +472,17 @@ public enum TicketRender {
         case .dashes:
             return [Block(height: height) { pen, y in
                 pen.stroke(Shapes.line(from: CGPoint(x: margin, y: y + height / 2), to: CGPoint(x: CGFloat(width) - margin, y: y + height / 2)),
-                           width: 3, dash: [10, 7])
+                           width: 5, dash: [10, 7])
             }]
         case .scissors:
             // Ciseaux du système (les polices du site n'ont pas ce signe), puis pointillés.
             let scissors = LaidText("✂︎", spec: TextSpec(font: CTFontCreateUIFontForLanguage(.system, 28, nil)
-                ?? BobineFont.specialElite.ctFont(size: 28), balance: false), maxWidth: inner)
+                ?? BobineFont.specialElite.ctFont(size: 28), balance: false, thicken: BobineFont.specialElite.thickening), maxWidth: inner)
             return [Block(height: height) { pen, y in
                 pen.text(scissors, at: CGPoint(x: margin, y: y + (height - scissors.height) / 2))
                 let start = margin + scissors.usedWidth + 6
                 pen.stroke(Shapes.line(from: CGPoint(x: start, y: y + height / 2), to: CGPoint(x: CGFloat(width) - margin, y: y + height / 2)),
-                           width: 2, dash: [6, 5])
+                           width: 4, dash: [9, 6])
             }]
         }
     }

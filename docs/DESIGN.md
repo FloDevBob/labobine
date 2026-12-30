@@ -28,8 +28,8 @@ Destructif dans l'app (« Retirer », « Effacer la soirée ») : rouge système
 ## Typographie
 - Interface du site : **Bricolage Grotesque** (500/700/800).
 - Interface de l'app : police système (SF Pro).
-- Styles d'impression proposés aux invités : **Manuscrit** = Caveat 700, **Sans** = Bricolage Grotesque 800 en capitales, **Serif** = DM Serif Display. Tailles M / L / XL (Manuscrit 26/34/46, Sans 19/25/34, Serif 22/29/40 px dans la maquette).
-- Annotations : Permanent Marker. Nom et heure : Special Elite. BD : Bangers.
+- Styles d'impression proposés aux invités : **Manuscrit** = Caveat 700, **Sans** = Bricolage Grotesque 800 en capitales, **Serif** = DM Serif Display. Tailles M / L / XL (M agrandi pour l'impression le 30 décembre 2026 : Manuscrit 30, Sans 21, Machine 22 px ; maquette : Manuscrit 26/34/46, Sans 19/25/34, Serif 22/29/40 px dans la maquette).
+- Annotations : Permanent Marker. Nom, heure et légendes Points / Recherché·e : Courier Prime 700 (Special Elite, trop fine, était illisible à l'impression). BD : Bangers.
 
 ## Logo
 Rouleau de ticket vu de face (rouleau citron, tranche avec cercle corail et trou noir), bande de papier à moitié déroulée qui pend, bord inférieur cranté. Version noir et blanc sur le ticket QR.

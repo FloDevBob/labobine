@@ -61,7 +61,7 @@ struct ProtocolTests {
         var settings = JobSettings.ribbon
         settings.feedDots = 80
         let bytes = PrintJob.bytes(of: PrintJob.parts(for: bitmap, settings: settings))
-        let expected: [UInt8] = Command.wake + [0x10, 0xFF, 0xF1, 0x03]
+        let expected: [UInt8] = Command.density(2) + Command.wake + [0x10, 0xFF, 0xF1, 0x03]
             + [0x1D, 0x76, 0x30, 0x00, 48, 0, 3, 0] + [UInt8](repeating: 0, count: 144)
             + [0x10, 0xFF, 0xF1, 0x45]
         #expect(bytes == expected)
@@ -70,7 +70,7 @@ struct ProtocolTests {
     /// Au-delà de 65 535 lignes, l'image est coupée en plusieurs blocs « GS v 0 ».
     @Test func tresLongueImage() {
         let bitmap = Bitmap(blankWidth: 8, height: 70_000)
-        let parts = PrintJob.parts(for: bitmap, settings: .ribbon)
+        let parts = PrintJob.parts(for: bitmap, settings: JobSettings(continuous: true))
         let bytes = PrintJob.bytes(of: parts)
         let header1: [UInt8] = [0x1D, 0x76, 0x30, 0x00, 1, 0, 0xFF, 0xFF]
         let header2: [UInt8] = [0x1D, 0x76, 0x30, 0x00, 1, 0, 0x71, 0x11] // 4 465 lignes
@@ -85,6 +85,47 @@ struct ProtocolTests {
         #expect(TransferSpeed.normal.delay == .milliseconds(30))
         #expect(TransferSpeed.safe.chunkSize == 20)
         #expect(TransferSpeed.safe.delay == .milliseconds(50))
+    }
+
+    /// Canal FF03 : l'imprimante accorde des paquets et fixe leur taille.
+    @Test func creditsDEcriture() {
+        var credits = WriteCredits()
+        credits.packetSent()
+        #expect(!credits.isActive && credits.balance == 0)
+        credits.receive([0x01, 0x04, 0x02, 0x64])
+        #expect(credits.isActive && credits.balance == 4 && credits.payloadLimit == 100)
+        credits.packetSent()
+        #expect(credits.balance == 3)
+        credits.receive([0x02, 0xF4, 0x01])
+        #expect(credits.payloadLimit == 500)
+        credits.receive([0x02, 0x00])
+        #expect(credits.payloadLimit == 500)
+    }
+
+    /// Échange relevé le 30 décembre 2026 : un « OK » pour la densité, un autre après l'image, avant l'arrêt.
+    @Test func confirmationDeFin() {
+        let parts = PrintJob.parts(for: Bitmap(blankWidth: 384, height: 855), settings: .ribbon)
+        let total = PrintJob.bytes(of: parts).count
+        #expect(total == 41_073)
+        let end = PrintJob.imageEnd(in: parts)
+        #expect(end == total - 4) // il ne reste que la commande d'arrêt
+        var confirmation = PrintConfirmation(imageEnd: end)
+        confirmation.sent(total: 5)
+        #expect(!confirmation.imageSent) // « OK » de la densité : ignoré
+        confirmation.sent(total: end - 1)
+        #expect(!confirmation.imageSent)
+        confirmation.sent(total: end)
+        #expect(confirmation.imageSent)
+        #expect(PrintConfirmation.isOK([0x4F, 0x4B]) && PrintConfirmation.isOK([0xAA]))
+        #expect(!PrintConfirmation.isOK([0x00]) && !PrintConfirmation.isOK([0x00, 0x64]))
+    }
+
+    @Test func incidents() {
+        #expect(PrinterFault([0xFF, 0x01]) == .noPaper)
+        #expect(PrinterFault([0xFF, 0x02]) == .coverOpen)
+        #expect(PrinterFault([0xFF, 0x13]) == .overheated)
+        #expect(PrinterFault([0xFF, 0x04]) == nil)
+        #expect(PrinterFault([0x00, 0x64]) == nil && PrinterFault([0xFF, 0x10, 0, 0, 0, 0]) == nil)
     }
 
     @Test func reponses() {

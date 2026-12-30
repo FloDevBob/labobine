@@ -53,7 +53,7 @@ nonisolated public enum PaperType: UInt8, CaseIterable, Identifiable, Sendable {
 
 /// Questions qu'on peut poser à l'imprimante.
 nonisolated public enum InfoQuery: String, CaseIterable, Identifiable, Sendable {
-    case model, firmware, serial, battery, status, shutdown, all
+    case model, firmware, serial, battery, status, shutdown, density, all
 
     public var id: Self { self }
 
@@ -65,6 +65,7 @@ nonisolated public enum InfoQuery: String, CaseIterable, Identifiable, Sendable 
         case .battery: "Batterie"
         case .status: "État"
         case .shutdown: "Veille"
+        case .density: "Noir"
         case .all: "Tout"
         }
     }
@@ -77,6 +78,7 @@ nonisolated public enum InfoQuery: String, CaseIterable, Identifiable, Sendable 
         case .battery: [0x10, 0xFF, 0x50, 0xF1]
         case .status: [0x10, 0xFF, 0x40]
         case .shutdown: [0x10, 0xFF, 0x13]
+        case .density: [0x10, 0xFF, 0x11]
         case .all: [0x10, 0xFF, 0x70]
         }
     }
@@ -108,6 +110,8 @@ nonisolated public enum Command {
 /// trop vite, elle sature, imprime une bande puis coupe la liaison.
 nonisolated public enum TransferSpeed: String, CaseIterable, Identifiable, Sendable {
     case safe, normal, fast
+    /// L'imprimante donne le rythme (crédits du canal FF03) ; à défaut, 100 octets / 40 ms.
+    case auto
 
     public var id: Self { self }
 
@@ -116,6 +120,7 @@ nonisolated public enum TransferSpeed: String, CaseIterable, Identifiable, Senda
         case .safe: "Lente (la plus sûre)"
         case .normal: "Normale"
         case .fast: "Rapide"
+        case .auto: "Automatique"
         }
     }
 
@@ -125,6 +130,7 @@ nonisolated public enum TransferSpeed: String, CaseIterable, Identifiable, Senda
         case .safe: 20
         case .normal: 60
         case .fast: 180
+        case .auto: 100
         }
     }
 
@@ -135,6 +141,7 @@ nonisolated public enum TransferSpeed: String, CaseIterable, Identifiable, Senda
         case .safe: .milliseconds(50)
         case .normal: .milliseconds(30)
         case .fast: .milliseconds(15)
+        case .auto: .milliseconds(40)
         }
     }
 
@@ -144,6 +151,86 @@ nonisolated public enum TransferSpeed: String, CaseIterable, Identifiable, Senda
         case .safe: 400
         case .normal: 2000
         case .fast: 12000
+        case .auto: 3800
+        }
+    }
+}
+
+/// Droits d'écriture accordés par l'imprimante sur FF03 : `01 n` ajoute n paquets, `02 n` fixe leur taille maximale.
+/// Essayé sur la Crafts&Co le 30 décembre 2026 : c'est le rythme qui imprime le mieux.
+nonisolated struct WriteCredits: Sendable, Equatable {
+    /// Paquets accordés moins paquets envoyés (négatif si on a écrit sans attendre).
+    private(set) var balance = 0
+    /// Vrai dès que l'imprimante a accordé au moins un paquet.
+    private(set) var isActive = false
+    private(set) var payloadLimit = 182
+
+    mutating func receive(_ bytes: [UInt8]) {
+        if bytes.count == 3, bytes[0] == 0x02 {
+            setLimit(Int(bytes[1]) | Int(bytes[2]) << 8)
+            return
+        }
+        var index = 0
+        while index + 1 < bytes.count {
+            let value = Int(bytes[index + 1])
+            switch bytes[index] {
+            case 0x01 where value > 0:
+                balance += value
+                isActive = true
+            case 0x02: setLimit(value)
+            default: return
+            }
+            index += 2
+        }
+    }
+
+    mutating func packetSent() {
+        if isActive { balance -= 1 }
+    }
+
+    private mutating func setLimit(_ value: Int) {
+        if value > 0 { payloadLimit = value }
+    }
+}
+
+/// Reconnaît le « OK » (ou 0xAA) de fin d'impression. L'imprimante répond aussi « OK » au réglage de densité ;
+/// celui de fin arrive environ 0,3 s après le dernier octet de l'image, avant la commande d'arrêt.
+nonisolated struct PrintConfirmation: Sendable, Equatable {
+    /// Position, dans les octets envoyés, de la fin de l'image.
+    var imageEnd = Int.max
+    private(set) var imageSent = false
+
+    init(imageEnd: Int = .max) { self.imageEnd = imageEnd }
+
+    mutating func sent(total: Int) {
+        if total >= imageEnd { imageSent = true }
+    }
+
+    static func isOK(_ bytes: [UInt8]) -> Bool {
+        bytes.first == 0xAA || Hex.readable(bytes).hasPrefix("OK")
+    }
+}
+
+/// Incident signalé par l'imprimante sur FF01 (`FF xx`), d'après le SDK du fabricant : le ticket n'est pas sorti entier.
+nonisolated enum PrinterFault: Sendable, Equatable {
+    case noPaper, coverOpen, overheated
+
+    /// Batterie faible (`FF 04`) exclue : elle n'empêche pas forcément d'imprimer.
+    init?(_ bytes: [UInt8]) {
+        guard bytes.count == 2, bytes[0] == 0xFF else { return nil }
+        switch bytes[1] {
+        case 0x01: self = .noPaper
+        case 0x02: self = .coverOpen
+        case 0x03, 0x13: self = .overheated
+        default: return nil
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .noPaper: "plus de papier"
+        case .coverOpen: "capot ouvert"
+        case .overheated: "surchauffe"
         }
     }
 }
@@ -196,8 +283,8 @@ nonisolated public struct JobSettings: Sendable, Equatable {
         self.continuous = continuous
     }
 
-    /// Réglage de La Bobine : bandeau continu, ni avance ni marque de fin entre deux envois.
-    public static let ribbon = JobSettings(family: .lujiang, continuous: true)
+    /// Réglage de La Bobine : noir de l'app officielle (2), bandeau continu, ni avance ni marque de fin entre deux envois.
+    public static let ribbon = JobSettings(family: .lujiang, density: 2, continuous: true)
 }
 
 nonisolated public enum PrintJob {
@@ -225,6 +312,14 @@ nonisolated public enum PrintJob {
         if settings.feedDots > 0, !settings.continuous { parts += [.bytes(Command.feed(dots: settings.feedDots)), .pause(.milliseconds(300))] }
         parts.append(.bytes(settings.family.stop))
         return parts
+    }
+
+    /// Nombre d'octets de la séquence jusqu'à la fin de l'image comprise.
+    static func imageEnd(in parts: [JobPart]) -> Int {
+        let image = parts.lastIndex { part in
+            if case .bytes(let bytes) = part { bytes.starts(with: [0x1D, 0x76, 0x30]) } else { false }
+        }
+        return bytes(of: Array(parts[...(image ?? parts.count - 1)])).count
     }
 
     /// Tous les octets d'une séquence, pauses retirées (pour les tests et le journal).

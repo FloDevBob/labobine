@@ -7,7 +7,6 @@ struct LaBobineApp: App {
     @State private var printer: PrinterBLE = {
         let printer = PrinterBLE()
         printer.remembersPrinter = true // reconnexion automatique à la dernière imprimante
-        printer.speed = .normal // jamais plus vite que « Normale » sans test (CLAUDE.md)
         return printer
     }()
 

@@ -52,13 +52,19 @@ public final class PrinterBLE: NSObject {
     public private(set) var shutdownMinutes: Int?
 
     public var showAll = false
-    public var speed: TransferSpeed = .normal
+    public var speed: TransferSpeed = .auto
+    /// Préfère le canal FF00 quand il a une voie de rythme (FF03), nécessaire à la vitesse automatique.
+    /// À régler avant la connexion.
+    public var prefersFlowControl = true
+    /// Vrai si l'imprimante annonce combien de paquets elle peut recevoir.
+    public var usesPrinterPace: Bool { credits.isActive }
+    private var followsPrinter: Bool { speed == .auto && credits.isActive }
 
     public var visibleDevices: [FoundDevice] { showAll ? devices : devices.filter(\.isLikelyPrinter) }
 
     public var statusText: String {
         if !bluetoothOn { return "Bluetooth indisponible" }
-        if isReady { return isSending ? "Envoi en cours…" : "Imprimante prête" }
+        if isReady { return isPrinting ? "Impression en cours…" : isSending ? "Envoi en cours…" : "Imprimante prête" }
         if connectedID != nil { return "Connexion…" }
         return isScanning ? "Recherche…" : "Bluetooth actif"
     }
@@ -75,6 +81,8 @@ public final class PrinterBLE: NSObject {
         (CBUUID(string: "18F0"), CBUUID(string: "2AF1"), CBUUID(string: "2AF0")),
         (CBUUID(string: "FF00"), CBUUID(string: "FF02"), CBUUID(string: "FF01")),
     ]
+    private static let flowService = CBUUID(string: "FF00")
+    private static let flowCharacteristic = CBUUID(string: "FF03")
     private static let ignoredServices: Set<CBUUID> = [
         CBUUID(string: "1800"), CBUUID(string: "1801"), CBUUID(string: "180A"), CBUUID(string: "180F"),
     ]
@@ -91,7 +99,20 @@ public final class PrinterBLE: NSObject {
     @ObservationIgnored private var withoutResponse = true
     @ObservationIgnored private var awaitingAck = false
     @ObservationIgnored private var pumpScheduled = false
-    @ObservationIgnored private var isPrinting = false
+    @ObservationIgnored private var credits = WriteCredits()
+    @ObservationIgnored private var flowMessages = 0
+    @ObservationIgnored private var stallTask: Task<Void, Never>?
+    @ObservationIgnored private var printStart: Date?
+    @ObservationIgnored private var confirmation = PrintConfirmation()
+    @ObservationIgnored private var fault: PrinterFault?
+    /// Fin d'impression au plus tard : l'imprimante peut garder une partie de l'image en mémoire.
+    @ObservationIgnored private var printDeadline = Date.distantPast
+    /// Vrai de l'envoi jusqu'à la confirmation de l'imprimante (ou la fin de l'attente).
+    public private(set) var isPrinting = false
+    /// L'imprimante a-t-elle confirmé la dernière impression (« OK » ou 0xAA) ?
+    public private(set) var lastPrintConfirmed = false
+    @ObservationIgnored private var logFile: PrinterLogFile?
+    @ObservationIgnored private var statusTask: Task<Void, Never>?
     /// Faux si la déconnexion vient de l'imprimante : on se reconnecte alors tout seul.
     @ObservationIgnored private var userDisconnected = false
     @ObservationIgnored private var keepAliveTask: Task<Void, Never>?
@@ -106,6 +127,19 @@ public final class PrinterBLE: NSObject {
     override public init() {
         super.init()
         central = CBCentralManager(delegate: self, queue: .main)
+    }
+
+    /// Écrit aussi le journal, en plus détaillé, dans `~/Library/Logs/LaBobine/<app>.log`.
+    public func enableLogFile(app: String) {
+        guard logFile == nil else { return }
+        logFile = PrinterLogFile(app: app)
+        if logFile == nil { add(.error, "Impossible d'écrire le journal dans Library/Logs/LaBobine.") }
+        for line in log { trace("[\(line.kind)] \(line.text)") }
+    }
+
+    /// Une ligne réservée au journal sur disque.
+    private func trace(_ text: @autoclosure () -> String) {
+        logFile?.write(text())
     }
 
     // MARK: Recherche et connexion
@@ -183,13 +217,15 @@ public final class PrinterBLE: NSObject {
     }
 
     private func resetConnection() {
-        finishPrint(false)
+        finishPrint(lastPrintConfirmed) // déjà confirmée : le ticket est sorti, ne pas le refaire
         keepAliveTask?.cancel()
         keepAliveTask = nil
         peripheral = nil
         connectedID = nil
         isReady = false
         writeCharacteristic = nil
+        credits = WriteCredits()
+        flowMessages = 0
         channelDescription = ""
         pendingQueries.removeAll()
         queue.removeAll()
@@ -222,9 +258,16 @@ public final class PrinterBLE: NSObject {
     public func printBitmap(_ bitmap: Bitmap, settings: JobSettings) {
         pendingQueries.removeAll()
         let parts = PrintJob.parts(for: bitmap, settings: settings)
+        printStart = Date()
+        lastPrintConfirmed = false
+        fault = nil
+        trace("IMPRESSION noir=\(settings.density.map(String.init) ?? "-") continu=\(settings.continuous) vitesse=\(speed) crédits=\(credits.balance) actifs=\(credits.isActive) paquet=\(credits.payloadLimit)")
+        // 5 mm par seconde (40 lignes) : prudent, l'imprimante répond normalement avant.
+        printDeadline = Date().addingTimeInterval(Double(bitmap.height) / 40)
+        confirmation = PrintConfirmation(imageEnd: queuedBytes + PrintJob.imageEnd(in: parts))
         let seconds = max(1, bitmap.data.count / speed.bytesPerSecond)
         isPrinting = enqueue(parts, summary: "Impression \(bitmap.width) × \(bitmap.height) points, "
-            + "\(bitmap.data.count) octets, environ \(seconds) s (\(settings.family.title), \(speed.title.lowercased()))",
+            + "\(PrintJob.bytes(of: parts).count) octets, environ \(seconds) s (\(settings.family.title), \(speed.title.lowercased()))",
             quiet: false)
     }
 
@@ -239,7 +282,11 @@ public final class PrinterBLE: NSObject {
         }
     }
 
-    private func finishPrint(_ ok: Bool) {
+    private func finishPrint(_ done: Bool) {
+        let ok = done && fault == nil // incident signalé en route : ticket à refaire
+        statusTask?.cancel()
+        statusTask = nil
+        if printWaiter != nil { trace("FIN ok=\(ok) confirmée=\(lastPrintConfirmed)") }
         printFallback?.cancel()
         printFallback = nil
         guard let waiter = printWaiter else { return }
@@ -277,7 +324,8 @@ public final class PrinterBLE: NSObject {
             return false
         }
         let maxLength = peripheral.maximumWriteValueLength(for: withoutResponse ? .withoutResponse : .withResponse)
-        let chunk = max(1, min(maxLength, speed.chunkSize))
+        let wanted = followsPrinter ? credits.payloadLimit : speed.chunkSize
+        let chunk = max(1, min(maxLength, wanted))
         for part in parts {
             switch part {
             case .pause(let duration):
@@ -313,12 +361,23 @@ public final class PrinterBLE: NSObject {
                 } else if awaitingAck {
                     return // reprise dans didWriteValueFor
                 }
+                let followsPrinter = self.followsPrinter
+                if followsPrinter, credits.balance <= 0 {
+                    if stallTask == nil { trace("attente de crédits (envoyé \(sentBytes)/\(queuedBytes))") }
+                    watchStall()
+                    return // reprise quand l'imprimante accorde de nouveaux paquets (FF03)
+                }
+                stallTask?.cancel()
+                stallTask = nil
                 queue.removeFirst()
+                credits.packetSent()
+                trace("→ \(data.count) o : \(Hex.string([UInt8](data.prefix(24))))\(data.count > 24 ? "…" : "") | crédits \(credits.balance)")
                 peripheral.writeValue(data, for: characteristic, type: withoutResponse ? .withoutResponse : .withResponse)
                 if !withoutResponse { awaitingAck = true }
                 sentBytes += data.count
+                confirmation.sent(total: sentBytes)
                 progress = queuedBytes > 0 ? Double(sentBytes) / Double(queuedBytes) : nil
-                if !queue.isEmpty {
+                if !queue.isEmpty, !followsPrinter {
                     schedulePump(after: speed.delay)
                     return
                 }
@@ -336,19 +395,56 @@ public final class PrinterBLE: NSObject {
         }
     }
 
+    /// L'imprimante n'accorde plus rien : après une minute, on abandonne au lieu d'attendre sans fin.
+    private func watchStall() {
+        guard stallTask == nil else { return }
+        stallTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(60))
+            guard !Task.isCancelled else { return }
+            self.stallTask = nil
+            self.add(.error, "L'imprimante ne demande plus de données depuis une minute.")
+            self.cancelSending()
+        }
+    }
+
     private func finishSending() {
+        stallTask?.cancel()
+        stallTask = nil
+        if let start = printStart, sentBytes > 0 {
+            let seconds = max(0.001, Date().timeIntervalSince(start))
+            let rate = Int(Double(sentBytes) / seconds)
+            add(.info, "Envoi : \(sentBytes) octets en \(String(format: "%.1f", seconds)) s, \(rate) o/s "
+                + "(\(speed.title.lowercased()), \(followsPrinter ? "rythme de l'imprimante" : "rythme fixe"))")
+        }
+        printStart = nil
         queuedBytes = 0
         sentBytes = 0
         progress = nil
         isSending = false
+        // « OK » reçu avant la commande d'arrêt : elle vient de partir, l'impression est finie.
+        if lastPrintConfirmed { finishPrint(true) }
         // Tout est parti : certaines imprimantes ne répondent pas « OK ». On laisse le temps à la tête
         // de finir, puis on considère l'impression faite si la liaison n'a pas coupé entre-temps.
         if printWaiter != nil, printFallback == nil {
+            followStatus()
             printFallback = Task { @MainActor in
-                try? await Task.sleep(for: .seconds(4))
+                let remaining = max(4, self.printDeadline.timeIntervalSinceNow)
+                try? await Task.sleep(for: .seconds(remaining))
                 guard !Task.isCancelled else { return }
                 self.isPrinting = false
                 self.finishPrint(true)
+            }
+        }
+    }
+
+    /// Après l'envoi, demande l'état toutes les 2 s : montre si l'imprimante imprime vraiment.
+    private func followStatus() {
+        statusTask?.cancel()
+        statusTask = Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled, self.isPrinting, self.isReady else { return }
+                self.ask(.status, quiet: true)
             }
         }
     }
@@ -371,10 +467,28 @@ public final class PrinterBLE: NSObject {
     // MARK: Réponses
 
     private func handleReply(_ bytes: [UInt8]) {
-        // Fin d'impression : « OK » ou 0xAA.
-        if isPrinting, bytes.first == 0xAA || Hex.readable(bytes).hasPrefix("OK") {
+        // « OK » reçu avant la fin de l'image : l'imprimante accuse réception d'un réglage (densité, papier),
+        // ce n'est pas la fin de l'impression.
+        if isPrinting, PrintConfirmation.isOK(bytes), !confirmation.imageSent { return }
+        // `FF 10` + 4 octets : mémoire pleine, l'imprimante a jeté une partie de l'image.
+        if isPrinting, bytes.count == 6, bytes[0] == 0xFF, bytes[1] == 0x10 {
+            add(.error, "Mémoire de l'imprimante saturée (\(Hex.string(bytes))).")
+            cancelSending()
+            return
+        }
+        // Incident : on finit d'envoyer l'image (l'interrompre décalerait la suivante), mais le ticket sera à refaire.
+        if let found = PrinterFault(bytes) {
+            if isPrinting { fault = found }
+            add(.error, "L'imprimante signale : \(found.title) (\(Hex.string(bytes))).")
+            return
+        }
+        // Fin d'impression : « OK » ou 0xAA, souvent reçu avant même l'envoi de la commande d'arrêt.
+        if isPrinting, PrintConfirmation.isOK(bytes) {
             isPrinting = false
-            if !isSending { finishPrint(true) }
+            lastPrintConfirmed = true
+            // S'il reste la commande d'arrêt à envoyer, finishSending conclura.
+            // (printFallback existe : elle est déjà partie, seule une question d'état est en cours.)
+            if !isSending || printFallback != nil { finishPrint(true) }
             lastResponse = "Impression terminée"
             add(.received, "Impression terminée (\(Hex.string(bytes)))")
             return
@@ -416,6 +530,8 @@ public final class PrinterBLE: NSObject {
             } else {
                 text = "Veille : réponse inattendue"
             }
+        case .density?:
+            text = "Noir lu"
         case .all?, nil:
             let readable = Hex.readable(bytes)
             text = readable.isEmpty ? "Réponse" : readable
@@ -435,6 +551,7 @@ public final class PrinterBLE: NSObject {
 
     private func add(_ kind: LogLine.Kind, _ text: String) {
         log.append(LogLine(kind: kind, text: text))
+        trace("[\(kind)] \(text)")
         if log.count > 2000 { log.removeFirst(log.count - 2000) }
     }
 
@@ -444,7 +561,13 @@ public final class PrinterBLE: NSObject {
         let services = peripheral.services ?? []
         var write: CBCharacteristic?
         var notify: CBCharacteristic?
-        for channel in Self.knownChannels {
+        let flow = services.first { $0.uuid == Self.flowService }?.characteristics?
+            .first { $0.uuid == Self.flowCharacteristic && $0.properties.contains(.notify) }
+        let useFlow = prefersFlowControl && flow != nil
+        let channels = useFlow
+            ? Self.knownChannels.filter { $0.service == Self.flowService } + Self.knownChannels.filter { $0.service != Self.flowService }
+            : Self.knownChannels
+        for channel in channels {
             guard let service = services.first(where: { $0.uuid == channel.service }) else { continue }
             let characteristics = service.characteristics ?? []
             if let found = characteristics.first(where: { $0.uuid == channel.write }) {
@@ -470,6 +593,7 @@ public final class PrinterBLE: NSObject {
         writeCharacteristic = write
         withoutResponse = write.properties.contains(.writeWithoutResponse)
         if let notify { peripheral.setNotifyValue(true, for: notify) }
+        if useFlow, let flow, write.service?.uuid == Self.flowService { peripheral.setNotifyValue(true, for: flow) }
         let size = peripheral.maximumWriteValueLength(for: withoutResponse ? .withoutResponse : .withResponse)
         channelDescription = "Service \(write.service?.uuid.uuidString ?? "?") · écriture \(write.uuid.uuidString)"
             + (withoutResponse ? " (sans accusé)" : " (avec accusé)")
@@ -506,7 +630,12 @@ extension PrinterBLE: @preconcurrency CBCentralManagerDelegate {
         case .poweredOff: add(.error, "Bluetooth éteint.")
         default: break
         }
-        if !bluetoothOn { isScanning = false }
+        if !bluetoothOn {
+            isScanning = false
+            // iOS ne signale pas toujours la déconnexion quand on coupe le Bluetooth :
+            // sans cela, l'impression en cours passerait pour finie au bout du délai.
+            if connectedID != nil { resetConnection() }
+        }
         if bluetoothOn {
             if !reconnectRemembered(), scanRequested { startScan() }
         }
@@ -540,7 +669,8 @@ extension PrinterBLE: @preconcurrency CBCentralManagerDelegate {
         if isSending { add(.error, "Envoi interrompu : la liaison a coupé avant la fin. Essayez une vitesse plus lente.") }
         add(error == nil ? .info : .error, "Déconnecté\(error.map { " : \($0.localizedDescription)" } ?? ".")")
         resetConnection()
-        guard !userDisconnected else { return }
+        // Bluetooth coupé : la reconnexion se fera à son retour (centralManagerDidUpdateState).
+        guard !userDisconnected, central.state == .poweredOn else { return }
         // L'imprimante a coupé (veille, saturation) : on se reconnecte dès qu'elle est disponible.
         self.peripheral = peripheral
         connectedID = peripheral.identifier
@@ -573,10 +703,19 @@ extension PrinterBLE: @preconcurrency CBPeripheralDelegate {
 
     public func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         guard let data = characteristic.value else { return }
+        trace("← \(characteristic.uuid.uuidString) : \(Hex.string([UInt8](data))) \(Hex.readable([UInt8](data)))")
+        if characteristic.uuid == Self.flowCharacteristic, characteristic.service?.uuid == Self.flowService {
+            credits.receive([UInt8](data))
+            flowMessages += 1
+            if flowMessages <= 5 { add(.received, "Rythme (FF03) : \(Hex.string([UInt8](data)))") }
+            pump()
+            return
+        }
         handleReply([UInt8](data))
     }
 
     public func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
+        trace("notifications \(characteristic.uuid.uuidString) : \(characteristic.isNotifying ? "actives" : "inactives")")
         if let error {
             add(.error, "Notifications \(characteristic.uuid.uuidString) : \(error.localizedDescription)")
         }

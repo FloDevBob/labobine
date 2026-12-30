@@ -15,6 +15,9 @@ struct TextSpec {
     var centered = false
     /// Lignes équilibrées (`text-wrap: balance`).
     var balance = true
+    /// Encre ajoutée autour des lettres, en points d'impression (`BobineFont.thickening`) : un trait de 1 ou 2 points sort pâle.
+    /// Ne change ni la largeur des mots ni les coupures de lignes.
+    var thicken: CGFloat = 0
 
     var size: CGFloat { CTFontGetSize(font) }
 }
@@ -70,6 +73,11 @@ struct LaidText {
             NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0, alpha: 1),
             NSAttributedString.Key(kCTKernAttributeName as String): spec.tracking * size,
         ])
+        if spec.thicken > 0 {
+            // Valeur négative : remplir et tracer le contour ; en pourcentage de la taille.
+            attributed.addAttribute(NSAttributedString.Key(kCTStrokeWidthAttributeName as String),
+                                    value: -spec.thicken / size * 100, range: NSRange(location: 0, length: attributed.length))
+        }
         // L'espace porte aussi les marges des deux mots qu'elle sépare.
         let nsString = string as NSString
         for index in 0 ..< nsString.length where nsString.character(at: index) == 0x20 {

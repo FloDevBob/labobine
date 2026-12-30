@@ -31,7 +31,8 @@ final class Studio {
     var continuous = false { didSet { rebuild() } }
 
     var family: PrinterFamily = .lujiang
-    var density: Int?
+    /// 2 : réglage de l'app officielle.
+    var density: Int? = 2
     var paper: PaperType?
     var feedDots = 80
 

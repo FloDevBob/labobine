@@ -48,6 +48,8 @@ Maquettes : copie locale du canevas Claude Design dans `docs/maquettes/` (une pa
 - Les fonctions utilisées par les politiques RLS vivent dans le schéma `private` (non exposé par l'API).
 
 ## Règles du projet
-- Ne jamais envoyer à l'imprimante plus vite que le réglage « Normale » sans test.
+- Imprimer en vitesse `.auto` (rythme de l'imprimante), image brute, densité 2. Ne jamais imposer un rythme fixe plus rapide que « Normale » sans test.
 - Bandeau continu : pas d'avance papier ni de marque de fin entre deux envois ; blancs du haut et du bas rognés au rendu (`Bitmap.tightened`, dans `Scene.render`), séparateur « ciseaux » par défaut.
+- Texte imprimé : toujours gras et jamais petit (l'imprimante perd les traits fins). Petites lignes en `TicketRender.typed` (style « courrier » : Courier Prime gras, pseudos, heure, légendes) ou `label` (Bricolage 800), jamais sous `minSize` ; Special Elite réservée au gros titre « Recherché·e » et aux étoiles. Tailles à garder en phase avec `web/src/style.css`.
+- Limites mesurées sur papier : traits d'au moins 3 points (5 à 6 pour une ligne horizontale) ; la tête chauffe avec 2 à 3 lignes de retard, compensé par `Scene.preheated` (texte et traits, ni photos ni QR).
 - Contrastes AA : texte encre sur les couleurs vives.

@@ -192,7 +192,7 @@ final class LiveParty {
     // MARK: Impression
 
     private func printNextIfPossible() async {
-        guard party.status != .closed, current == nil, printer.isReady, !printer.isSending else { return }
+        guard party.status != .closed, current == nil, printer.isReady, !printer.isSending, !printer.isPrinting else { return }
         guard let next = queue.first(where: { requested.contains($0.id) })
             ?? (paused ? nil : queue.first { !needsApproval($0) }) else { return }
         current = next

@@ -97,7 +97,7 @@ Largeur 384 points (48 mm, 203 dpi), sortie 1 bit (1 = noir).
 - **Photo** : Polaroid (cadre, scotch noir, flèche qui chevauche la photo, légende au marqueur), Pleine (coins arrondis), BD (cadre épais, encart « Pendant ce temps… », légende Bangers), Points (trame).
 - **Trame « Points »** : points ronds sur une grille inclinée à 45°, espacement **6 points**, rayon = `6 × 0,71 × √(sombre)`, image éclaircie avant (gamma 0,7). C'est la première version validée sur le canevas.
 - **Autres photos** : niveaux de gris + tramage Floyd–Steinberg.
-- **Pied** : `— Nom` + heure en Special Elite, puis séparateur.
+- **Pied** : `— Nom` + heure en Courier Prime 700, puis séparateur.
 - Tests : rendus de référence (snapshots PNG) pour chaque style.
 
 ## 6. Jalons

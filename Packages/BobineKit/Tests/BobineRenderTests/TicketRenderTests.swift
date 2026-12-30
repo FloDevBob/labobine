@@ -101,6 +101,69 @@ struct TicketRenderTests {
         #expect(family == "Caveat")
     }
 
+    /// L'épaississement ajoute de l'encre sans toucher aux coupures de lignes.
+    @Test func policesFinesEpaissies() {
+        let text = "La dinde était un peu sèche, mais le dessert a tout rattrapé"
+        func laid(_ thicken: CGFloat) -> LaidText {
+            LaidText(text, spec: TextSpec(font: BobineFont.specialElite.ctFont(size: 22), thicken: thicken), maxWidth: TicketRender.inner)
+        }
+        func ink(_ laid: LaidText) -> Int {
+            Scene.render([TicketRender.textBlock(laid)]).data.reduce(0) { $0 + $1.nonzeroBitCount }
+        }
+        let thin = laid(0), thick = laid(BobineFont.specialElite.thickening)
+        #expect(thin.lines.map(\.range.length) == thick.lines.map(\.range.length))
+        #expect(thin.usedWidth == thick.usedWidth)
+        #expect(Double(ink(thick)) > Double(ink(thin)) * 1.2)
+    }
+
+    @Test func ticketDEssai() {
+        let ticket = TicketRender.sampleTicket(footer: footer)
+        #expect(ticket.width == 384)
+        #expect(ticket.height > 500 && ticket.height < 1200) // moins de 15 cm de papier
+        snapshot(ticket, "essai")
+    }
+
+    /// Retard de chauffe : le noir commence deux lignes plus tôt après du blanc, sans boucher les petits creux.
+    @Test func prechauffage() {
+        // Colonne 0 : trait en ligne 10, creux de 3 lignes, trait en ligne 14.
+        var data = [UInt8](repeating: 0, count: 20)
+        data[10] = 0x80
+        data[14] = 0x80
+        let bitmap = Bitmap(width: 8, height: 20, data: data)
+        let text = Scene.preheated(bitmap, mask: [UInt8](repeating: 0, count: 160))
+        #expect((0 ..< 20).filter { text.isBlack(x: 0, y: $0) } == [8, 9, 10, 14])
+        // QR code et photos : intacts.
+        #expect(Scene.preheated(bitmap, mask: [UInt8](repeating: 64, count: 160)).data == data)
+        #expect(Scene.preheated(bitmap, mask: [UInt8](repeating: 255, count: 160)).data == data)
+    }
+
+    /// Un code long garde son cadre entier dans la largeur imprimable.
+    @Test(arguments: ["NOEL-26", "BOURDERI-24"])
+    func cadreDuCode(_ code: String) throws {
+        let url = try #require(URL(string: "https://example.org/?e=X"))
+        let ticket = try #require(TicketRender.qrTicket(partyName: "Test", code: code, url: url, siteLabel: "example.org"))
+        // Les côtés du cadre : au moins une colonne noire sur 50 lignes de suite, à gauche et à droite du code.
+        func longest(_ x: Int) -> Int {
+            var best = 0, run = 0
+            for y in ticket.height / 2 ..< ticket.height { run = ticket.isBlack(x: x, y: y) ? run + 1 : 0; best = max(best, run) }
+            return best
+        }
+        let sides = (0 ..< ticket.width).filter { longest($0) >= 50 && ($0 < 100 || $0 > 284) }
+        #expect(sides.contains { $0 < 100 } && sides.contains { $0 > 284 })
+    }
+
+    /// Rien de petit sur le papier : taille minimale partout.
+    @Test func rienDePetit() {
+        #expect(CTFontGetSize(TicketRender.label(10)) == TicketRender.minSize)
+        #expect(TicketRender.typed(10).size == TicketRender.minSize)
+        #expect(CTFontCopyFamilyName(TicketRender.typed(26).font) as String == "Courier Prime")
+        for font in TextStyle.Font.allCases {
+            for size in [TextStyle.Size.M, .L, .XL] {
+                #expect(TicketRender.textSpec(TextStyle(font: font, size: size)).size > TicketRender.minSize)
+            }
+        }
+    }
+
     /// Comme `text-wrap: balance` sur le site : « Santé à tous, et / vive la bûche ! ».
     @Test func lignesEquilibrees() {
         let laid = LaidText("Santé à tous, et vive la bûche !", spec: TicketRender.textSpec(TextStyle(font: .hand, size: .L)),

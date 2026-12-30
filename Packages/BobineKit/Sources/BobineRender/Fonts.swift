@@ -33,6 +33,16 @@ public enum BobineFont: String, CaseIterable, Sendable {
         }
     }
 
+    /// Épaississement à l'impression, en points : les polices fines perdent leurs traits sur le papier thermique.
+    var thickening: CGFloat {
+        switch self {
+        case .specialElite: 0.9 // au-delà, les « e » se bouchent
+        case .caveat: 1
+        case .courier: 0.2 // les « e » se bouchent vite
+        default: 0
+        }
+    }
+
     /// Police variable : graisse imposée (axe `wght`), comme `font-weight` sur le site.
     var weight: Double? {
         self == .bricolage ? 800 : nil

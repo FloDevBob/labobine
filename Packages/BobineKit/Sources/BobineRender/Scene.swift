@@ -50,7 +50,8 @@ struct Pen {
             ctx.draw(image, in: CGRect(origin: .zero, size: rect.size))
             ctx.restoreGState()
         case .mask:
-            ctx.setFillColor(gray: dither ? 1 : 0, alpha: 1)
+            // 0,25 : ni tramé, ni retouché (QR code, trame Points : chaque point compte).
+            ctx.setFillColor(gray: dither ? 1 : 0.25, alpha: 1)
             ctx.fill(rect)
         }
     }
@@ -116,7 +117,7 @@ enum Scene {
     static func render(width: Int, height: Int, draw: (Pen) -> Void) -> Bitmap {
         let gray = rasterize(width: width, height: height, pass: .print, draw: draw)
         let mask = rasterize(width: width, height: height, pass: .mask, draw: draw)
-        return monochrome(gray, mask: mask, width: width, height: height)
+        return preheated(monochrome(gray, mask: mask, width: width, height: height), mask: mask)
     }
 
     static func rasterize(width: Int, height: Int, pass: Pass, draw: (Pen) -> Void) -> [UInt8] {
@@ -134,6 +135,26 @@ enum Scene {
             draw(Pen(ctx: ctx, pass: pass))
         }
         return pixels
+    }
+
+    /// La tête met 2 à 3 lignes à chauffer : après du blanc, le haut des lettres et des traits ne marque pas
+    /// (mesuré sur papier le 30 décembre 2026). On commence donc le noir `lead` lignes plus tôt, seulement après
+    /// `cold` lignes blanches : l'intérieur des petites lettres (e, a) reste ouvert. Texte et traits uniquement.
+    static func preheated(_ bitmap: Bitmap, mask: [UInt8], lead: Int = 2, cold: Int = 7) -> Bitmap {
+        var data = bitmap.data
+        for x in 0 ..< bitmap.width {
+            var white = cold // le haut du ticket est froid
+            for y in 0 ..< bitmap.height {
+                guard bitmap.isBlack(x: x, y: y) else { white += 1; continue }
+                if white >= cold {
+                    for row in max(0, y - lead) ..< y where mask[row * bitmap.width + x] < 32 && mask[y * bitmap.width + x] < 32 {
+                        data[row * bitmap.widthBytes + x / 8] |= UInt8(0x80) >> UInt8(x % 8)
+                    }
+                }
+                white = 0
+            }
+        }
+        return Bitmap(width: bitmap.width, height: bitmap.height, data: data)
     }
 
     /// Seuil partout, tramage Floyd–Steinberg dans le masque (l'erreur ne déborde pas hors des photos).
