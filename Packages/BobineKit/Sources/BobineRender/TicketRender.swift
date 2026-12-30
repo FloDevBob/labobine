@@ -449,7 +449,7 @@ public enum TicketRender {
         for size in [27, minSize] as [CGFloat] where name.lines.count > 1 { (name, time) = lay(size) }
         let block = Block(height: 12 + name.height) { pen, y in
             pen.stroke(Shapes.line(from: CGPoint(x: margin, y: y + 1), to: CGPoint(x: CGFloat(width) - margin, y: y + 1)),
-                       width: 4, dash: [9, 6])
+                       width: 2, dash: [6, 5])
             pen.text(name, at: CGPoint(x: margin, y: y + 12))
             if let time {
                 pen.text(time, at: CGPoint(x: CGFloat(width) - margin - time.usedWidth, y: y + 12))
@@ -482,7 +482,7 @@ public enum TicketRender {
                 pen.text(scissors, at: CGPoint(x: margin, y: y + (height - scissors.height) / 2))
                 let start = margin + scissors.usedWidth + 6
                 pen.stroke(Shapes.line(from: CGPoint(x: start, y: y + height / 2), to: CGPoint(x: CGFloat(width) - margin, y: y + height / 2)),
-                           width: 4, dash: [9, 6])
+                           width: 2, dash: [6, 5])
             }]
         }
     }
